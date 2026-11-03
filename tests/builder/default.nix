@@ -33,6 +33,7 @@ let
     );
   };
   seed = set.bootstrap.seed;
+  sep = builtins.fromJSON "\"\\u001e\"";
 in
 mapAttrs (
   name: dir:
@@ -46,10 +47,10 @@ mapAttrs (
       PATH = "${seed}/bin";
       fixtures = dir;
       builder = "${seed}/bin/nu";
-    # nu separates include dirs with \x1e
-    args = [
-      "--no-config-file"
-      "--include-path=${../../builder}${builtins.fromJSON "\"\\u001e\""}${./lib}"
+      # nu separates include dirs with \x1e. binfmt/elf: the `use binfmt.nu` of finish.nu
+      args = [
+        "--no-config-file"
+        "--include-path=${../../builder}${sep}${../../builder}/binfmt/elf${sep}${./lib}"
         "${dir}/test.nu"
       ];
     }
