@@ -90,6 +90,7 @@ let
     "install"
     "links"
     "completions"
+    "prefix"
     "upstream"
     "sourceOf"
     "license"
