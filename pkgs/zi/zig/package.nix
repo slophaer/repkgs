@@ -6,6 +6,7 @@
   pkgs,
   buildPkgs,
   platform,
+  toolchain,
   when,
 }:
 let
@@ -53,6 +54,21 @@ package {
   env.ZIG_GLOBAL_CACHE_DIR = "/build/zig-cache";
   phases.after."cmake.configure" = "zig.restore";
   phases.after."cmake.build" = "zig.store";
+  # stage3 needs libc++ but names no directory for it, and the native libc's has none (cross: the
+  # merged sysroot). `prebuilt` keeps the entries a RUNPATH has
+  phases.after."cmake.install" =
+    if platform.cross then
+      [ ]
+    else
+      [
+        {
+          name = "libcxx-runpath";
+          run = ''
+            let zig = $"($c.out)/bin/zig"
+            x formatelf --set-rpath $"(^formatelf --print-rpath $zig | str trim):${toolchain.runtimesOut}/lib" $zig
+          '';
+        }
+      ];
   tests.run = false; # `zig build test` is the multi-hour compiler suite
   tests.version = "version";
 }
