@@ -41,6 +41,7 @@ lib.mergeAttrsList (map forPlatform platforms)
   elfutils = import ../tests/elfutils.nix { inherit system; };
   libcap = import ../tests/libcap.nix { inherit system; };
   libgit2-local = import ../tests/libgit2-local.nix { inherit system; };
+  bootstrap-libc = import ../tests/bootstrap-libc.nix { inherit system; };
   sbom = import ../tests/sbom.nix { inherit system; };
   set = import ../tests/set.nix { inherit system; };
   treefmt =

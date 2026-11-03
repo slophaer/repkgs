@@ -41,6 +41,7 @@ let
         [ ];
   };
   toolchain = stage.cc;
+  inherit (stage) libcOut;
   launch = stage.launch or null;
   dlaudit = stage.dlaudit or null;
   buildPkgs =
@@ -104,6 +105,7 @@ let
       relocTools = [ buildPkgs.formatelf ];
       inherit
         toolchain
+        libcOut
         launch
         dlaudit
         buildSystems
