@@ -116,6 +116,10 @@ Libraries in `[pin] sys` (written by uptrack from the lock files) are linked, no
 puts an ordinary dependency's `bin/` on `PATH`, but not theirs. `sysTools = [ "sqlite" ]` names
 the ones whose programs the package runs at run time.
 
+`exports.json` lists in `bin` the executables `bin/` holds after the build, without hidden
+launchers, Windows DLLs or the platform's executable suffix. A consumer that links names reads
+them there.
+
 A patch that is an upstream commit says so in its message, `(cherry picked from commit <sha>)` or
 DEP-3 `Origin: upstream`, and the SBOM (`set.sbom`) lists it as a backport with a link to the
 commit; any other patch is the package's own. A package without sources.toml tells the SBOM

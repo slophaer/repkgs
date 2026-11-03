@@ -66,6 +66,15 @@ mapAttrs (
         { }
     )
     // (
+      # exports.json `bin`: what bin/ holds after the build
+      if name == "bin" then
+        {
+          inherit (set.pkgs) jq zlib;
+        }
+      else
+        { }
+    )
+    // (
       if name == "prefix" then
         assert (set.pkgs.wine.args.prefix or null) == "/usr";
         assert !(builtins.elem "--prefix=/usr" set.pkgs.wine.args.autotools.flags);
