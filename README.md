@@ -112,6 +112,9 @@ Dependencies are found through the ordinary search paths (`-I`, `-L`, pkg-config
 the package says nothing more about them. `patches = [ ./x.patch ]` are applied after unpacking.
 `bin = [ "rg" ]` names the executables when they differ from the package name; the set exposes
 the list (after overrides) as `pkgs.<name>.bin`, null when the package declares none.
+Libraries in `[pin] sys` (written by uptrack from the lock files) are linked, not run: a launcher
+puts an ordinary dependency's `bin/` on `PATH`, but not theirs. `sysTools = [ "sqlite" ]` names
+the ones whose programs the package runs at run time.
 
 A patch that is an upstream commit says so in its message, `(cherry picked from commit <sha>)` or
 DEP-3 `Origin: upstream`, and the SBOM (`set.sbom`) lists it as a backport with a link to the

@@ -8,5 +8,5 @@ use ../../runtime-env.nu
 
 export def main [c: record, inv: table]: nothing -> nothing {
   strip-archives $c.out ($inv | where type == f and rel =~ '\.(lib|obj|a)$')
-  pe $c (runtime-env (attrs).dependencies $c.out)
+  pe $c (runtime-env (attrs).dependencies (runtime-env sys-libs $c) $c.out)
 }
