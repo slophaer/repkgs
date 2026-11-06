@@ -79,9 +79,10 @@ def target [c: record, f: path, owners: list<string>, inject: bool]: nothing -> 
 
 export def main [c: record]: nothing -> nothing {
   let a = (attrs)
+  let libs = (runtime-env sys-libs $c)
   let bindir = $"($c.out)/bin"
   if not ($bindir | path exists) { return }
-  let renv = (runtime-env $a.dependencies $c.out)
+  let renv = (runtime-env $a.dependencies $libs $c.out)
   let owners = ([$c.out] ++ $a.dependencies)
   # not what write-launcher already made, not sibling aliases (python3 -> python3.14)
   let entries = (ls -a $bindir | get name | where {|f| ($f | path basename) !~ '^\.' and ($f | path exists) and not ($"($bindir)/.($f | path basename).launch" | path exists) })
