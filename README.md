@@ -113,6 +113,12 @@ the package says nothing more about them. `patches = [ ./x.patch ]` are applied 
 `bin = [ "rg" ]` names the executables when they differ from the package name; the set exposes
 the list (after overrides) as `pkgs.<name>.bin`, null when the package declares none.
 
+A patch that is an upstream commit says so in its message, `(cherry picked from commit <sha>)` or
+DEP-3 `Origin: upstream`, and the SBOM (`set.sbom`) lists it as a backport with a link to the
+commit; any other patch is the package's own. A package without sources.toml tells the SBOM
+where its source is from: `upstream = { purl = "pkg:…"; }`, or `sourceOf = { package =
+pkgs.systemd; subpath = "hwdb.d"; }` when it builds from another package's source.
+
 Lock files need no translation. For Cargo, Go, npm, pnpm, Yarn, Bundler, Deno, Hex, Hackage and
 LuaRocks, the lock file in the source is turned into fixed-output fetches at build time, by a
 dynamic derivation, with the hashes the lock file already has. Where it has none (Go, Hackage,
