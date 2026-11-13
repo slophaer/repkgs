@@ -91,6 +91,7 @@ let
     "links"
     "completions"
     "prefix"
+    "stagedRoots"
     "upstream"
     "sourceOf"
     "license"
