@@ -110,7 +110,8 @@ package {
 
 Dependencies are found through the ordinary search paths (`-I`, `-L`, pkg-config, cmake), so
 the package says nothing more about them. `patches = [ ./x.patch ]` are applied after unpacking.
-`bin = [ "rg" ]` names the executables when they differ from the package name.
+`bin = [ "rg" ]` names the executables when they differ from the package name; the set exposes
+the list (after overrides) as `pkgs.<name>.bin`, null when the package declares none.
 
 Lock files need no translation. For Cargo, Go, npm, pnpm, Yarn, Bundler, Deno, Hex, Hackage and
 LuaRocks, the lock file in the source is turned into fixed-output fetches at build time, by a
