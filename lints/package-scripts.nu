@@ -7,9 +7,11 @@ def main [...files: path] {
   let names = ($files | each { path dirname | path basename } | each { $'"($in)"' } | str join " ")
   let scripts = (^nix-instantiate --read-write-mode --eval --strict --json --option extra-experimental-features "ca-derivations dynamic-derivations" --expr $"let set = import ($root) { }; in map \(n: set.${n}.script or null\) [($names)]" | from json)
   let failed = ($files | zip $scripts | where $it.1 != null | par-each {|p|
-    # modules say `use core.nu *` by bare name, the derivation passes the same --include-path
+    # modules say `use core.nu *` by bare name, the derivation passes the same --include-path:
+    # the tree and its one binfmt/<format> (nix/builder-tree.nix)
     let tree = ($p.1 | parse -r '^use (\S+)/core\.nu' | get 0.capture0)
-    let errors = ($p.1 | ^$nu.current-exe --no-config-file $"--include-path=($tree)" "--experimental-options=[cell-path-types]" --ide-check 50 /dev/stdin
+    let include = ([$tree] ++ (ls $"($tree)/binfmt" | get name) | str join ":")
+    let errors = ($p.1 | ^$nu.current-exe --no-config-file $"--include-path=($include)" "--experimental-options=[cell-path-types]" --ide-check 50 /dev/stdin
       | collect | lines | each { from json } | where type == diagnostic and severity == Error
       | get message | uniq | each {|m| $"  ($m)" })
     if ($errors | is-empty) { null } else { $"($p.0): generated build script\n($errors | str join "\n")" }
