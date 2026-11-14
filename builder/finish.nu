@@ -1,9 +1,8 @@
 # Everything after the last phase, in the order `main` lists it.
 use core.nu *
-use debug.nu [split-debug split-debug-macho strip-archives]
-use exports.nu [dep-closure exports-of]
-use implant.nu
-use launchers.nu
+# binfmt/<platform.binfmt>/binfmt.nu, through the include path (nix/package.nix): not relative,
+# so that only the platform's own format is in the builder tree
+use binfmt.nu
 
 # --env: the cd must outlive the call
 export def --env main [
@@ -281,31 +280,11 @@ export def dlopen-check [c: record, inv: table]: nothing -> nothing {
   }
 }
 
-# What the binaries of each format need before reloc-fixup. prebuilt `true` implants interp +
-# stub, "ldso" stays byte-identical behind a launcher
-def binaries-elf [c: record, inv: table]: nothing -> nothing {
-  if $c.spec.debug { split-debug $c.out (attrs).outputs.debug $c.njobs ($inv | where type == f) }
-  if $c.spec.prebuilt? == true { implant $c }
-  launchers $c
-}
-
-def binaries-macho [c: record, inv: table]: nothing -> nothing {
-  if $c.spec.debug { split-debug-macho $c.out (attrs).outputs.debug $c.njobs ($inv | where type == f) }
-}
-
-# no debug output yet, but CodeView LF_BUILDINFO in static libraries names the compiler's store path
-def binaries-coff [c: record, inv: table]: nothing -> nothing {
-  strip-archives $c.out ($inv | where type == f and rel =~ '\.(lib|obj|a)$')
-  launchers $c
-}
-
+# What the binaries of the platform's format need before reloc-fixup (binfmt/<binfmt>/binfmt.nu).
+# ELF: prebuilt `true` implants interp + stub, "ldso" stays byte-identical behind a launcher.
 # --deny: a cross output must not mention build-machine packages, --sdk: system dylibs must be in it
 def relocate [c: record, inv: table]: nothing -> nothing {
-  match $c.platform.binfmt {
-    "elf" => { binaries-elf $c $inv }
-    "macho" => { binaries-macho $c $inv }
-    "coff" => { binaries-coff $c $inv }
-  }
+  binfmt $c $inv
   let a = (attrs)
   let deny = (if $c.platform.cross { $a.buildDependencies | where { $in not-in $a.dependencies } | each { [--deny $in] } | flatten } else { [] })
   let sdk = (if $c.platform.binfmt == "macho" { [--sdk $c.platform.sysroot] } else { [] })

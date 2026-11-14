@@ -9,11 +9,13 @@ let
   llvm = pkgs.llvmPackages_23;
   # nu's own parser/type checker over each file (authoritative). Fails on any error diagnostic.
   # cell-path-types: `$rec.field` takes the field's declared type instead of `any`, so typed
-  # records are checked where they are used, not just where they are built
+  # records are checked where they are used, not just where they are built.
+  # builder/binfmt/elf: finish.nu's `use binfmt.nu` is found through the include path
+  # (nix/builder-tree.nix), here as ELF's. The other formats' binfmt.nu are checked as files
   nu-typecheck = pkgs.writeShellScript "nu-typecheck" ''
     status=0
     for f in "$@"; do
-      out=$(${pkgs.nushell}/bin/nu --no-config-file --include-path "$PWD/builder:$PWD/tests/builder/lib:$PWD/pkgs/up/uptrack/src" "--experimental-options=[cell-path-types]" --ide-check 50 "$f" | ${pkgs.jq}/bin/jq -r 'select(.type == "diagnostic" and .severity == "Error") | "\(.span.start): \(.message)"')
+      out=$(${pkgs.nushell}/bin/nu --no-config-file --include-path "$PWD/builder:$PWD/builder/binfmt/elf:$PWD/tests/builder/lib:$PWD/pkgs/up/uptrack/src" "--experimental-options=[cell-path-types]" --ide-check 50 "$f" | ${pkgs.jq}/bin/jq -r 'select(.type == "diagnostic" and .severity == "Error") | "\(.span.start): \(.message)"')
       if [ -n "$out" ]; then printf '%s:\n%s\n' "$f" "$out" >&2; status=1; fi
     done
     exit $status

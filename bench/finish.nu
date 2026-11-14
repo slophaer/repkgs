@@ -1,8 +1,10 @@
 # builder/finish.nu steps on an installed prefix the size of a mid-sized package.
+# finish.nu finds `use binfmt.nu` on the include path a derivation gets (nix/builder-tree.nix)
+const NU_LIB_DIRS = [ (path self ../builder/binfmt/elf) ]
 use fixtures.nu
 use ../builder/core.nu *
 use ../builder/finish.nu [inventory prune layout-check]
-use ../builder/debug.nu [split-debug]
+use ../builder/binfmt/elf/binfmt.nu [split-debug]
 use ../builder/exports.nu [write-exports]
 
 # a fresh copy per round: the steps modify the tree

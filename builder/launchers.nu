@@ -7,30 +7,11 @@
 # here: the upstream ELF stays untouched and its launcher runs it as
 #   <sysroot>/lib/ld.so --argv0 bin/foo --library-path <libc and deps> bin/.foo
 # argv[0] still says bin/foo, which rustc needs to find its sysroot.
-
+#
+# ELF only (binfmt/elf): PE has its own in pe.nu.
 
 use core.nu *
-use pe.nu
-use exports.nu [dep-closure]
-
-# The env part of a package's launch records, the same for all of its bin/ entries:
-# PATH gets every direct dependency that has a bin/, except the libraries in `libs` (propagated
-# packages and [pin] sys libraries are libraries, not runtime tools). Each dependency's
-# `exports.env`, including transitively propagated ones, become defaults. Direct deps override
-# propagated values for the same key.
-def runtime-env [deps: list<string>, libs: list<string>, out: string]: nothing -> record {
-  # env: follow propagate transitively. Propagated packages merge first, then the direct
-  # dependencies in their declared order, so a direct dependency wins over a propagated one and
-  # the order among direct dependencies stays what it was before propagate was followed.
-  let closure = (dep-closure $deps)
-  let propagated = ($closure | where root not-in $deps)
-  let direct = ($deps | each {|d| $closure | where root == $d | first })
-  let exported = ($propagated ++ $direct | each {|d| $d.env } | reduce -f {} {|it, acc| $acc | merge $it }
-    | items {|k, v| [$k {default: (storerel $v $out)}] } | into record)
-  # PATH: direct deps only, not propagated and not sys (both are libraries, not bin/ tools)
-  let path = ($deps | where {|d| $d not-in $libs and ($"($d)/bin" | path exists) } | each {|d| storerel $"($d)/bin" $out })
-  (if ($path | is-empty) { {} } else { {PATH: {prepend: $path}} }) | merge $exported
-}
+use runtime-env.nu
 
 # Reads a script's #! line and decides which program should run it.
 # Returns {program, args} or null when the script can stay as it is.
@@ -96,18 +77,9 @@ def target [c: record, f: path, owners: list<string>, inject: bool]: nothing -> 
   }
 }
 
-# The roots of the [pin] sys libraries among the dependencies, except those `sysTools` names: a
-# package that runs a library's program (dbmate runs sqlite3) puts that library's bin/ on PATH
-def sys-libs [c: record]: nothing -> list<string> {
-  let sys = ($c.spec.sys? | default [])
-  let tools = ($c.spec.sysTools? | default [])
-  $c.deps | where {|d| $d.name in $sys and $d.name not-in $tools } | get root
-}
-
 export def main [c: record]: nothing -> nothing {
   let a = (attrs)
-  let libs = (sys-libs $c)
-  if $c.platform.binfmt == "coff" { return (pe $c (runtime-env $a.dependencies $libs $c.out)) }
+  let libs = (runtime-env sys-libs $c)
   let bindir = $"($c.out)/bin"
   if not ($bindir | path exists) { return }
   let renv = (runtime-env $a.dependencies $libs $c.out)
