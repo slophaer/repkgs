@@ -37,6 +37,7 @@ lib.mergeAttrsList (map forPlatform platforms)
 // prefixed "tests-" separateTests
 // prefixed "builder-" (import ../tests/builder { inherit system; })
 // {
+  openssl = import ../tests/openssl.nix { inherit system; };
   libcap = import ../tests/libcap.nix { inherit system; };
   libgit2-local = import ../tests/libgit2-local.nix { inherit system; };
   sbom = import ../tests/sbom.nix { inherit system; };
