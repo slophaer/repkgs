@@ -123,7 +123,7 @@ is an error, not the old tarball. Archives are unpacked once into the store.
   `supported` and overrides see them, and ripgrep's package.nix still never lists pcre2. The
   build system checks the lock against `sys`, so a lock that gained a -sys crate since is an
   error naming `repkgs update`, not a vendored copy.
-- **Autoconf** probe results that are platform facts are pinned in `nix/config.site`.
+- **Autoconf** probe results that are platform facts are pinned in `nix/config.site.d/`, one part per OS (`nix/config-site.nix` joins those a platform needs).
 
 ## Relocatable outputs
 
