@@ -7,20 +7,11 @@
 # here: the upstream ELF stays untouched and its launcher runs it as
 #   <sysroot>/lib/ld.so --argv0 bin/foo --library-path <libc and deps> bin/.foo
 # argv[0] still says bin/foo, which rustc needs to find its sysroot.
-
+#
+# ELF only (binfmt/elf): PE has its own in pe.nu.
 
 use core.nu *
-use pe.nu
-
-# The env part of a package's launch records, the same for all of its bin/ entries:
-# PATH gets every dependency that has a bin/, and each dependency's `exports.env` become
-# defaults. Empty record when there is nothing to set.
-def runtime-env [deps: list<string>, out: string]: nothing -> record {
-  let exported = ($deps | each {|d| (exports-of $d).env } | reduce -f {} {|it, acc| $acc | merge $it }
-    | items {|k, v| [$k {default: (storerel $v $out)}] } | into record)
-  let path = ($deps | where { $"($in)/bin" | path exists } | each {|d| storerel $"($d)/bin" $out })
-  (if ($path | is-empty) { {} } else { {PATH: {prepend: $path}} }) | merge $exported
-}
+use runtime-env.nu
 
 # Reads a script's #! line and decides which program should run it.
 # Returns {program, args} or null when the script can stay as it is.
@@ -88,7 +79,6 @@ def target [c: record, f: path, owners: list<string>, inject: bool]: nothing -> 
 
 export def main [c: record]: nothing -> nothing {
   let a = (attrs)
-  if $c.platform.binfmt == "coff" { return (pe $c (runtime-env $a.dependencies $c.out)) }
   let bindir = $"($c.out)/bin"
   if not ($bindir | path exists) { return }
   let renv = (runtime-env $a.dependencies $c.out)
