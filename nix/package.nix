@@ -42,12 +42,25 @@ let
     match
     ;
 
-  # the builder modules every script imports: one string for the set
-  preludeCommon = "use ${tree}/core.nu *\nuse ${tree}/prepare.nu\nuse ${tree}/finish.nu\nuse ${tree}/implant.nu";
-  tree = builtins.path {
-    path = ../builder;
-    name = "build";
-  };
+  # the builder modules every script imports, under builder/
+  preludeModules = [
+    "core.nu"
+    "prepare.nu"
+    "finish.nu"
+    "implant.nu"
+  ];
+  # each derivation gets the part of builder/ its script reaches (nix/builder-tree.nix), with the
+  # platform's binfmt/ only. Per build system once for the set: most packages use one and no
+  # module of their own
+  builderTree = import ./builder-tree.nix { inherit (platform) binfmt; };
+  treeFor =
+    uses: modules: texts:
+    builderTree.for {
+      entries = preludeModules ++ map (u: buildSystems.${u}.module) uses;
+      inherit modules texts;
+    };
+  treesBySystem = builtins.mapAttrs (u: _: treeFor [ u ] [ ] [ ]) buildSystems;
+  treeNone = treeFor [ ] [ ] [ ];
   reserved = [
     "name"
     "features"
@@ -423,7 +436,7 @@ let
   # include path: a package's own module says `use core.nu *` wherever it lives
   nuArgs = [
     "--no-config-file"
-    "--include-path=${tree}"
+    "--include-path=${builderTree.includePath tree}"
     "--experimental-options=[cell-path-types]"
     "-c"
   ];
@@ -499,11 +512,21 @@ let
         filter = p: _: baseNameOf p == "${m}.nu";
       }
     }/${m}.nu";
-  prelude = [
-    preludeCommon
-  ]
-  ++ map (u: "use ${tree}/${buildSystems.${u}.module}") uses
-  ++ map (m: "use ${storeModule m}") modules;
+  # inline phases that `use` a builder module by bare name (rebar3: beam.nu)
+  inlineTexts = map (s: s.run or "") (filter isAttrs phases);
+  tree =
+    if modules != [ ] || concatMap builderTree.usedBy inlineTexts != [ ] then
+      treeFor uses (map (m: dir + "/${m}.nu") modules) inlineTexts
+    else if uses == [ ] then
+      treeNone
+    else if length uses == 1 then
+      treesBySystem.${head uses}
+    else
+      treeFor uses [ ] [ ];
+  prelude =
+    map (m: "use ${tree}/${m}${if m == "core.nu" then " *" else ""}") preludeModules
+    ++ map (u: "use ${tree}/${buildSystems.${u}.module}") uses
+    ++ map (m: "use ${storeModule m}") modules;
   # each build system's OPTIONS table for prepare.nu to merge the spec over
   systemsArg = "{${join ", " (map (u: "${u}: $" + u + ".OPTIONS") uses)}}";
   # Build-system phases use their workdir; inline phases use the first system's (or src).
