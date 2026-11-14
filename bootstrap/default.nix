@@ -172,7 +172,6 @@ let
     JIG_STORE_IDENTITY = "content";
     M4 = "m4";
     BISON_PKGDATADIR = "${seedPath}/share/bison";
-    CONFIG_SITE = "${../nix/config.site}";
   };
 
   # `(mkStage stage) extraTools recipe args`: one recipe run. PATH is extraTools (jig's clang shim
@@ -196,6 +195,10 @@ let
           ;
         karch = platform.names.kernel;
         site_libc = platform.libc;
+        CONFIG_SITE = import ../nix/config-site.nix {
+          inherit (platform) os;
+          inherit system;
+        };
         flags = toString platform.march;
         llvm = clang;
         JIG_CC = "${clang}/bin/clang";
