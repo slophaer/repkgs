@@ -90,8 +90,8 @@ let
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
     builder = "${nu}/bin/nu";
-    # platform facts autoconf would otherwise probe (or guess, when cross): nix/config.site
-    CONFIG_SITE = "${../nix/config.site}";
+    # platform facts autoconf would otherwise probe (or guess, when cross): nix/config.site.d
+    CONFIG_SITE = import ./config-site.nix { inherit (platform) os system; };
     platform = {
       inherit (platform)
         name
