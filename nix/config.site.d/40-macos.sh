@@ -1,0 +1,21 @@
+if test "$site_os" = macos; then
+# where libSystem differs from the linux answers above
+ac_cv_func_working_mktime=no
+ac_cv_have_decl_sys_siglist=yes
+gl_cv_func_fflush_stdin=no
+gl_cv_func_realpath_works=no
+gl_cv_func_printf_sizes_c23=no
+gl_cv_func_printf_directive_a=no
+gl_cv_func_printf_directive_b=no
+gl_cv_func_printf_enomem=no
+gl_cv_func_strerror_0_works=no
+gl_cv_func_strstr_linear=no
+gl_cv_func_utimensat_works=no
+gl_cv_func_futimens_works=no
+gl_cv_func_wcwidth_works=no
+gl_cv_func_working_getdelim=no
+gl_cv_func_working_mktime=no
+gl_cv_func_posix_spawnp_secure_exec=no
+lt_cv_sys_max_cmd_len=786432
+fi # macos values
+

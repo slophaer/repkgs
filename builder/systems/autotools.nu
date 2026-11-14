@@ -61,7 +61,7 @@ def unrecord-install-tool [out: string]: nothing -> nothing {
   for f in $files { edit $f { str replace -a (install-tool) install } }
 }
 
-# ./configure. Prefix, cache file and INSTALL through the environment (nix/config.site), so
+# ./configure. Prefix, cache file and INSTALL through the environment (nix/config.site.d), so
 # configure's recorded argv has no build paths
 export def --env configure []: nothing -> nothing {
   let c = (ctx); let o = (options autotools)

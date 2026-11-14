@@ -1,0 +1,123 @@
+if test "$site_os" != windows; then
+# measured the same on glibc, musl and macOS 14 (aarch64-darwin config.cache of coreutils,
+# findutils, diffutils, grep, sed, gawk, m4, bison, bash, flex, git)
+
+# libc functions that exist and work
+ac_cv_func_malloc_0_nonnull=yes
+ac_cv_func_realloc_0_nonnull=yes
+ac_cv_func_calloc_0_nonnull=yes
+ac_cv_func_mmap_fixed_mapped=yes
+ac_cv_func_strnlen_working=yes
+ac_cv_func_fork=yes
+ac_cv_func_fork_works=yes
+ac_cv_func_vfork=yes
+ac_cv_func_vfork_works=yes
+ac_cv_func_chown_works=yes
+ac_cv_func_getgroups_works=yes
+ac_cv_func_strcoll_works=yes
+ac_cv_func_strtod=yes
+ac_cv_func_closedir_void=no
+ac_cv_func_getpgrp_void=yes
+ac_cv_func_obstack=no
+
+# types on LP64
+ac_cv_c_bigendian=no
+ac_cv_c_char_unsigned=no
+ac_cv_sizeof_char=1
+ac_cv_sizeof_short=2
+ac_cv_sizeof_int=4
+ac_cv_sizeof_long=8
+ac_cv_sizeof_long_long=8
+ac_cv_sizeof_void_p=8
+ac_cv_sizeof_size_t=8
+ac_cv_sizeof_wchar_t=4
+ac_cv_sizeof_double=8
+ac_cv_type_uid_t=yes
+
+# gnulib run-time probes (m4/*.m4 "guessing" branches)
+gl_cv_func_getcwd_null=yes
+gl_cv_func_getcwd_path_max=yes
+gl_cv_func_chown_slash_works=yes
+gl_cv_func_chown_ctime_works=yes
+gl_cv_func_fchownat_nofollow_works=yes
+gl_cv_func_fcntl_f_dupfd_works=yes
+gl_cv_func_fdopendir_works=yes
+gl_cv_func_fpurge_works=no
+gl_cv_func_frexp_works=yes
+gl_cv_func_frexpl_works=yes
+gl_cv_func_fstatat_zero_flag=yes
+gl_cv_func_ftello_works=yes
+gl_cv_func_isnanl_works=yes
+gl_cv_func_ldexpl_works=yes
+gl_cv_func_link_works=yes
+gl_cv_func_linkat_slash=yes
+gl_cv_func_lstat_dereferences_slashed_symlink=yes
+gl_cv_func_malloc_0_nonnull=1
+gl_cv_func_memchr_works=yes
+gl_cv_func_mkdir_trailing_slash_works=yes
+gl_cv_func_mkdir_trailing_dot_works=yes
+gl_cv_func_mkfifo_works=yes
+gl_cv_func_mknod_works=yes
+gl_cv_func_open_slash=yes
+gl_cv_func_perror_works=yes
+gl_cv_func_readlink_trailing_slash=yes
+gl_cv_func_readlink_truncate=yes
+gl_cv_func_rename_slash_dst_works=yes
+gl_cv_func_rename_slash_src_works=yes
+gl_cv_func_rename_link_works=yes
+gl_cv_func_rename_dest_works=yes
+gl_cv_func_rmdir_works=yes
+gl_cv_func_select_detects_ebadf=yes
+gl_cv_func_setenv_works=yes
+gl_cv_func_signbit=yes
+gl_cv_func_signbit_builtins=yes
+gl_cv_func_sleep_works=yes
+gl_cv_func_snprintf_usable=yes
+gl_cv_func_snprintf_retval_c99=yes
+gl_cv_func_snprintf_size1=yes
+gl_cv_func_snprintf_truncation_c99=yes
+gl_cv_func_snprintf_directive_n=no
+gl_cv_func_printf_sizes_c99=yes
+gl_cv_func_printf_long_double=yes
+gl_cv_func_printf_infinite=yes
+gl_cv_func_printf_infinite_long_double=yes
+gl_cv_func_printf_directive_f=yes
+gl_cv_func_printf_directive_n=no
+gl_cv_func_printf_directive_ls=yes
+gl_cv_func_printf_directive_lc=yes
+gl_cv_func_printf_positions=yes
+gl_cv_func_printf_flag_grouping=yes
+gl_cv_func_printf_flag_leftadjust=yes
+gl_cv_func_printf_flag_zero=yes
+gl_cv_func_printf_precision=yes
+gl_cv_func_vsnprintf_usable=yes
+gl_cv_func_vsnprintf_zerosize_c99=yes
+gl_cv_func_stat_file_slash=yes
+gl_cv_func_strndup_works=yes
+gl_cv_func_strstr_works_always=yes
+gl_cv_func_strtod_works=yes
+gl_cv_func_strtold_works=yes
+gl_cv_func_symlink_works=yes
+gl_cv_func_symlinkat_works=yes
+gl_cv_func_ungetc_works=yes
+gl_cv_func_unlink_honors_slashes=yes
+gl_cv_func_unsetenv_works=yes
+gl_cv_func_working_mkstemp=yes
+gl_cv_func_working_utimes=yes
+gl_cv_func_dup2_works=yes
+gl_cv_func_itold_works=yes
+gl_cv_func_posix_spawn_works=yes
+gl_cv_func_pthread_sigmask_macro=no
+gl_cv_struct_dirent_d_ino=yes
+gl_cv_double_slash_root=no
+gl_cv_func_strcasecmp_works=yes
+
+# package configure.ac run probes
+ac_cv_iconv_omits_bom=no # git
+ac_cv_fread_reads_directories=yes # git
+ac_cv_snprintf_returns_bogus=no # git
+ac_cv_func_regcomp=yes # krb5 runs a regcomp program
+ac_cv_printf_positional=yes # krb5: %1$s
+krb5_cv_attr_constructor_destructor=yes,yes # clang
+fi # posix
+
