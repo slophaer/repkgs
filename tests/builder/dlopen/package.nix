@@ -6,7 +6,7 @@
 { package, pkgs }:
 package {
   name = "test-dlopen";
-  version = "1";
+  version = pkgs.zlib.version; # what the program prints, for the version check
   source = ./src;
   phases = [
     {
@@ -29,6 +29,6 @@ package {
     "dlself"
     "dlsib"
   ];
-  # prints "zlib 1.x"
+  # prints "zlib <version>"
   tests.version = "dlz";
 }
