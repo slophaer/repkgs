@@ -33,4 +33,19 @@ assert $"PATH with baseTools = []: ($b)" ($b.0 == $"($env.jq)/bin")
 # nix-shell runs shellHook only through a runHook its setup defines (nix develop evaluates it)
 let h = (^env -i PATH= "shellHook=echo hooked" $sh -c $". ($setup) && runHook shellHook" | complete)
 assert $"runHook runs shellHook: ($h)" ($h.exit_code == 0 and ($h.stdout | str trim) == "hooked")
+
+# the packages' exports.json, as a build of them reads it: pkg-config finds what libpng.pc
+# requires, cc finds png.h and libpng, and exports.env (cacert's SSL_CERT_FILE) is set
+let cc = $"($env.ccStdenv)/setup"
+cd $env.NIX_BUILD_TOP
+"#include <png.h>\nint main(void) { return png_access_version_number() == 0; }\n" | save t.c
+def in-cc [cmd: string] { ^env -i PATH= $"TMPDIR=($env.NIX_BUILD_TOP)" $"HOME=($env.NIX_BUILD_TOP)" $sh -c $". ($cc) && ($cmd)" | complete }
+let pc = (in-cc "pkg-config --cflags --libs libpng")
+assert $"pkg-config finds libpng and zlib: ($pc)" ($pc.exit_code == 0 and ($pc.stdout | str contains "-lpng"))
+let build = (in-cc "cc t.c -lpng -o t && ./t")
+assert $"cc builds and runs against libpng: ($build)" ($build.exit_code == 0)
+let ssl = (in-cc "printf %s \"$SSL_CERT_FILE\"")
+assert $"exports.env is set: ($ssl)" ($ssl.stdout == $"($env.cacert)/etc/ssl/certs/ca-bundle.crt")
+let aclocal = (in-cc "printf %s \"$ACLOCAL_PATH\"")
+assert $"ACLOCAL_PATH names pkgconf's macros: ($aclocal)" ($aclocal.stdout =~ 'pkgconf[^/]*/share/aclocal')
 done

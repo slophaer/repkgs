@@ -9,8 +9,18 @@ let
     packages = [ set.pkgs.jq ];
     baseTools = [ ];
   };
+  # a C library whose .pc requires another (zlib), the way a build of it would see it
+  cc = set.mkShell {
+    packages = with set.pkgs; [
+      libpng
+      pkgconf
+      cacert
+    ];
+  };
 in
 {
+  ccStdenv = cc.stdenv;
+  cacert = set.pkgs.cacert;
   shellStdenv = shell.stdenv;
   bareStdenv = bare.stdenv;
   shellAttrs = builtins.toJSON (builtins.attrNames shell.drvAttrs);

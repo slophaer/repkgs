@@ -11,6 +11,9 @@
 #     setup puts the shell's packages, then `baseTools`, before the caller's entries, as
 #     nixpkgs' stdenv does with its own: `nix-shell --pure` and `nix develop -i`, which keep none
 #     of the caller's, still have ls, rm and sh (and their own rc scripts work).
+#   - setup is what a build of the packages would see (nix/mk-shell.nu): it reads their
+#     exports.json, so pkg-config finds what a .pc requires, `cc` finds headers and libraries
+#     ($PKGS_CC, as in a build), and a package's exports.env is set (cacert's SSL_CERT_FILE).
 #
 # `nix develop` prepends PATH to the caller's rather than replacing it.
 {
@@ -24,7 +27,7 @@
 }:
 {
   name ? "repkgs-shell",
-  # their bin/ goes on PATH, their lib/pkgconfig on PKG_CONFIG_PATH
+  # their bin/ goes on PATH; they and what they propagate on the search paths and cc's flags
   packages ? [ ],
   # the set's own cc wrapper, so `cc`, `c++` and the linker in the shell are the ones every
   # package here was built with. false for a shell that compiles nothing
@@ -38,30 +41,22 @@
 }:
 let
   all = packages ++ lib.on cc [ toolchain ];
-  under' = sub: ps: lib.join ":" (map (p: "${p}/${sub}") ps);
-  under = sub: under' sub all;
-  # VAR VALUE: VALUE, then what VAR held if anything. Nothing for no VALUE: an empty entry in
-  # PATH is the working directory
-  prepend = var: value: if value == "" then "" else "export ${var}=\"${value}\${${var}:+:\$${var}}\"";
-  setup = lib.join "\n" (
-    builtins.filter (l: l != "") [
-      # nix develop sources it in the build sandbox, where PATH is a placeholder
-      ''if [ "''${PATH:-}" = /path-not-set ]; then unset PATH; fi''
-      (prepend "PATH" (under' "bin" (all ++ baseTools)))
-      (prepend "PKG_CONFIG_PATH" (under "lib/pkgconfig"))
-      (prepend "CMAKE_PREFIX_PATH" (lib.join ":" (map toString all)))
-      # nix-shell runs shellHook through `runHook shellHook`, only when setup defines it
-      ''runHook() { eval "eval \"\''${$1:-}\""; }''
-    ]
-  );
   stdenv = derivation {
     name = "${name}-stdenv";
     inherit (platform) system;
-    inherit setup;
-    builder = "${bash}/bin/bash";
+    inherit packages baseTools;
+    toolchain = lib.on cc [ toolchain ];
+    builder = "${seed}/bin/nu";
     args = [
-      "-c"
-      ''${seed}/bin/mkdir $out && printf '%s\n' "$setup" > $out/setup''
+      "--no-config-file"
+      # the same store path as the packages' builder modules (nix/package.nix)
+      "--include-path=${
+        builtins.path {
+          path = ../builder;
+          name = "build";
+        }
+      }"
+      ./mk-shell.nu
     ];
   };
   shell = derivation (
