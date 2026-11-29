@@ -69,6 +69,8 @@ class Store {
 
   // Identity of a file for manifest validation, nullopt if unreadable. Answers remembered via
   // RememberIdentity (from the daemon, which memoises store files across processes) come first.
+  // "C:" + its bytes' hash; a thin archive "T:", which covers each member file too, and nullopt
+  // when a member is missing (ThinArchiveId).
   [[nodiscard]] auto InputId(const std::string& path) const -> std::optional<std::string>;
   // store files outside our own $out: immutable for the daemon's purposes, so it may answer for them
   [[nodiscard]] auto DaemonMayIdentify(std::string_view path) const -> bool;
@@ -84,6 +86,8 @@ class Store {
   std::string dir_ = JIG_STORE_DIR;
   bool by_content_ = false;
   [[nodiscard]] auto SwapOutHash(std::string bytes, bool back) const -> std::string;
+  [[nodiscard]] auto ContentId(const std::string& path, std::string content) const -> std::string;
+  [[nodiscard]] auto ThinArchiveId(const std::string& path, const std::string& own) const -> std::optional<std::string>;
   std::string out_;       // our own, still mutable, output
   std::string out_hash_;  // its 32 hash characters, "" outside a build
   // masked root name -> this build's root, for names only one root has; the others in ambiguous_
