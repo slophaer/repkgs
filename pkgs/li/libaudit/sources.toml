@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/audit?url=https://people.redhat.com/sgrubb/audit/"
+
+[[source]]
+key = "default"
+url = "https://people.redhat.com/sgrubb/audit/audit-{version}.tar.gz"
+hash = "sha256-II2ppS3tLeakT9/UzT3bLamCvg3Kr4p99qKr0yHPRZY="
+
+[pin]
+version = "4.0.2"
+date = "2024-08-08"
