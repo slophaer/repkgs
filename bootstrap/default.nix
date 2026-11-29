@@ -304,6 +304,9 @@ let
     {
       bootstrapRuntimes ? null,
       split ? (output: output),
+      # real deflate for the charmaps, as stage2 ships them (pkgs/gl/glibc/bootstrap.nu); the earlier
+      # stages keep their stored ones, so that their outputs and what is built from them stay
+      deflateCharmaps ? false,
     }:
     let
       linux-headers = run [ ] "linux-headers" { };
@@ -321,7 +324,8 @@ let
           # C.UTF-8 is compiled by running the fresh localedef
           locale = platform.clangTarget == buildPlatform.clangTarget;
         }
-        // (if bootstrapRuntimes != null then { inherit bootstrapRuntimes; } else { });
+        // (if bootstrapRuntimes != null then { inherit bootstrapRuntimes; } else { })
+        // (if deflateCharmaps then { deflateCharmaps = "1"; } else { });
         linuxHeaders = linux-headers;
       };
     in
@@ -433,6 +437,7 @@ let
       glibc = linuxChain platform run ccArgs (
         {
           split = splitDebug;
+          deflateCharmaps = true;
         }
         // (if platform == buildPlatform then { bootstrapRuntimes = stage1.runtimes; } else { })
       );
