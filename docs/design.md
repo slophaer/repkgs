@@ -185,8 +185,11 @@ Debug info is built for every package and split into a second output, `debug`, f
 build-id (`lib/debug/.build-id/ab/cd….debug`) where gdb, lldb, perf, valgrind and
 systemd-coredump look. `.symtab` goes with the DWARF: a system image carries no symbols, and
 a backtrace or profile gets names from `debug`. `out` never references `debug` and `debug`
-is found by id, not path, so the split costs relocatability nothing. `debug = false` is for
-builds that cannot be taught to keep DWARF.
+is found by id, not path, so the split costs relocatability nothing. The stage-2 glibc and
+runtimes have no build-id: `bootstrap/split-debug.nu` files their debug as
+`lib/debug/<path>.debug` with a `.gnu_debuglink` name and CRC, which gdb does not find in the
+store by default; point it there with `symbol-file` or `debug-file-directory`. `debug = false`
+is for builds that cannot be taught to keep DWARF.
 An ELF package whose build produced none is an error. Sources are not shipped: DWARF names `/build/source/…`, and `pkg.src` is that tree.
 
 Because no output names itself, every derivation (bootstrap stages included) is floating
