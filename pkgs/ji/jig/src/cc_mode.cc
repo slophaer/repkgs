@@ -385,6 +385,10 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
       return run.status;
     }
     const Manifest manifest = BuildManifest(cache, request_key, inputs, inv.source, absent);
+    if (!manifest.complete) {
+      LogOutcome("cc", Outcome::kMissFail, subject, clock);
+      return run.status;
+    }
     cache.Put(slot::Manifest(request_key), manifest.text);
     cache.Put(slot::ExitStatus(manifest.result_key), std::to_string(run.status));
     cache.Put(slot::Stderr(manifest.result_key), store.MaskOut(run.stderr_text));
@@ -402,6 +406,11 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
     return 0;
   }
   const Manifest manifest = BuildManifest(cache, request_key, inputs, inv.source, absent);
+  // an input with no identity (a thin archive only lld's depfile names) would drop out of the manifest
+  if (!manifest.complete) {
+    LogOutcome("cc", Outcome::kMissUnstored, subject, clock);
+    return 0;
+  }
   cache.Put(slot::Manifest(request_key), manifest.text);
   cache.Put(slot::Object(manifest.result_key), store.MaskOut(*object));
   cache.Put(slot::Stderr(manifest.result_key), store.MaskOut(run.stderr_text));
