@@ -83,6 +83,19 @@ def c-utf8-locale [src: path, out: path]: nothing -> nothing {
   }
 }
 
+# `make install` runs `gzip -9n` on each charmap, and the seed's gzip is toybox, which writes stored
+# blocks only: 17.7 MB for 233 files, 3.1 MB deflated. A cycle bars a built gzip here (it links glibc),
+# so bsdtar of the seed, libarchive with zlib, writes the stream: format raw is the file as it is,
+# and no timestamp keeps the bytes the same on each run. The header is that of `gzip -9n`.
+def deflate-charmaps [out: path]: nothing -> nothing {
+  for f in (files $"($out)/share/i18n/charmaps/*.gz") {
+    let plain = $f | str replace --regex '\.gz$' ''
+    x gzip -d $f
+    x bsdtar --format=raw --options "gzip:!timestamp,gzip:compression-level=9" -czf $f $plain
+    rm $plain
+  }
+}
+
 export def install-unwinder [runtimes: path, out: path]: nothing -> nothing {
   let src = $"($runtimes)/lib/libunwind.so.1.0"
   if not ($src | path exists) { error make {msg: $"missing bootstrap unwinder: ($src)"} }
@@ -121,6 +134,7 @@ def main []: nothing -> nothing {
     if "bootstrapRuntimes" in $env {
       install-unwinder $env.bootstrapRuntimes $out
     }
+    if "deflateCharmaps" in $env { deflate-charmaps $out }
     if $env.locale == "true" { c-utf8-locale $src $out }
   }
   cc-facts $out {include-dirs: [include]}

@@ -43,6 +43,7 @@ lib.mergeAttrsList (map forPlatform platforms)
   libgit2-local = import ../tests/libgit2-local.nix { inherit system; };
   bootstrap-libc = import ../tests/bootstrap-libc.nix { inherit system; };
   bootstrap-debug = import ../tests/bootstrap-debug.nix { inherit system; };
+  bootstrap-charmaps = import ../tests/bootstrap-charmaps.nix { inherit system; };
   sbom = import ../tests/sbom.nix { inherit system; };
   set = import ../tests/set.nix { inherit system; };
   treefmt =
