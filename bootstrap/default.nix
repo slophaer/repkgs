@@ -33,6 +33,7 @@ let
 
   recipes = {
     sysroot = ./sysroot.nu;
+    split-debug = ./split-debug.nu;
     compiler-rt = pkg "llvm" + "/compiler-rt.nu";
     runtimes = pkg "llvm" + "/runtimes.nu";
     cc = pkg "llvm" + "/cc.nu";
@@ -108,7 +109,16 @@ let
     name:
     let
       file = recipes.${name} or (pkg name + "/bootstrap.nu");
-      rel = if name == "sysroot" then "bootstrap/${name}.nu" else "pkgs/x/x/${name}.nu";
+      rel =
+        if
+          builtins.elem name [
+            "sysroot"
+            "split-debug"
+          ]
+        then
+          "bootstrap/${name}.nu"
+        else
+          "pkgs/x/x/${name}.nu";
       layout = {
         "bootstrap/run.nu" = ./run.nu;
         "bootstrap/lib.nu" = ./lib.nu;
@@ -147,7 +157,8 @@ let
       outputName = "out";
       outPath = strict.out;
       inherit (strict) drvPath;
-    };
+    }
+    // (if builtins.elem "debug" (attrs.outputs or [ ]) then { inherit (strict) debug; } else { });
 
   common = {
     inherit system;
@@ -225,6 +236,8 @@ let
       linuxHeaders ? null,
       extraParts ? [ ],
       ccArgs ? { },
+      # applied to the libc and runtimes outputs: stage2's split-debug
+      split ? (output: output),
     }:
     let
       given = libcGiven != null;
@@ -244,13 +257,19 @@ let
         }
         // (if linuxHeaders == null then { } else { inherit linuxHeaders; })
       );
-      libc = libcStep { inherit compiler-rt; };
+      libc =
+        if given then
+          libcGiven
+        else
+          split (libcStep {
+            inherit compiler-rt;
+          });
       base = [
         libc
         linuxHeaders
       ]
       ++ extraParts;
-      runtimes = if given then null else run [ ] "runtimes" { sysroot = sysroot base; };
+      runtimes = if given then null else split (run [ ] "runtimes" { sysroot = sysroot base; });
       full = sysroot (base ++ [ runtimes ]);
       # Early and cross glibc find libunwind beside libc in the merged sysroot.
       libcOut = if standaloneLibc then libc else full;
@@ -284,11 +303,17 @@ let
     # where libc and its target unwinder already sit together.
     {
       bootstrapRuntimes ? null,
+      split ? (output: output),
     }:
     let
       linux-headers = run [ ] "linux-headers" { };
       c = chain {
-        inherit platform run ccArgs;
+        inherit
+          platform
+          run
+          ccArgs
+          split
+          ;
         libcRecipe = "glibc";
         standaloneLibc = bootstrapRuntimes != null;
         libcArgs = {
@@ -390,11 +415,26 @@ let
           libcGiven = g;
         };
       withLaunch = c: c // { launch = run [ c.cc ] "launch" { }; };
+      # what every package links, so its DWARF and symbols go to a `debug` output as a package's
+      # do. Only here: stage0, stage1 and llvm keep theirs and do not rebuild
+      splitDebug =
+        output:
+        run [ ] "split-debug" {
+          input = output;
+          inherit (output) name;
+          outputs = [
+            "out"
+            "debug"
+          ];
+        };
     in
     {
       # native platform: copy libunwind from stage1.runtimes into glibc
       glibc = linuxChain platform run ccArgs (
-        if platform == buildPlatform then { bootstrapRuntimes = stage1.runtimes; } else { }
+        {
+          split = splitDebug;
+        }
+        // (if platform == buildPlatform then { bootstrapRuntimes = stage1.runtimes; } else { })
       );
       msvc = withLaunch (chain {
         inherit platform run ccArgs;
