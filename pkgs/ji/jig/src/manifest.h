@@ -24,6 +24,9 @@ auto ParseDepfile(std::string_view text) -> std::vector<std::string>;
 struct Manifest {
   std::string text;  // "path\tid\n" per input, "!path\n" per absent path, store paths masked in content mode
   ResultKey result_key;
+  // false: an input that exists has no identity (a thin archive whose member is missing or thin).
+  // Such a manifest would leave that input out and match whatever it holds later: never store it
+  bool complete = true;
 };
 
 // Both ask the daemon (one round trip) for the identities of store files first, so only build-tree

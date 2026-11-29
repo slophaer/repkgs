@@ -2,8 +2,6 @@
 
 #include <elf.h>
 #include <fcntl.h>
-#include <sys/types.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -17,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "archive.h"
 #include "base.h"
 
 namespace jig {
@@ -28,35 +27,8 @@ namespace fs = std::filesystem;
 constexpr std::uint32_t kDlopenNoteType = 0x407c0c0a;
 constexpr std::string_view kDlopenOwner = "FDO";
 constexpr std::string_view kDlopenSection = ".note.dlopen";
-constexpr std::string_view kArMagic = "!<arch>\n";
-constexpr std::string_view kThinMagic = "!<thin>\n";
-constexpr std::uint64_t kArHeader = 60;
-constexpr std::uint64_t kArNameField = 16;
-constexpr std::uint64_t kArSizeAt = 48;
-constexpr std::uint64_t kArSizeField = 10;
-constexpr std::uint64_t kArEndAt = 58;
 constexpr std::uint64_t kNoteHeader = 12;
 constexpr std::uint64_t kNoteAlign = 4;
-// a section table or note section this big is no object's: refuse rather than allocate
-constexpr std::uint64_t kMaxRead = std::uint64_t{64} * 1024 * 1024;
-
-// [offset, offset + size) of an open file, nullopt when it is shorter
-auto ReadAt(int file, std::uint64_t offset, std::uint64_t size) -> std::optional<std::string> {
-  if (size > kMaxRead) {
-    return std::nullopt;
-  }
-  std::string out(size, '\0');
-  std::uint64_t filled = 0;
-  while (filled < size) {
-    const ssize_t got = ::pread(file, &out.at(filled), size - filled, static_cast<off_t>(offset + filled));
-    if (got <= 0) {
-      return std::nullopt;
-    }
-    filled += static_cast<std::uint64_t>(got);
-  }
-  return out;
-}
-
 auto FileReader(int file) {
   return [file](std::uint64_t offset, std::uint64_t size) -> std::optional<std::string> {
     return ReadAt(file, offset, size);
@@ -152,53 +124,19 @@ auto SonamesAt(const Read& read, std::uint64_t base, bool relocatable_only) -> s
   return out;
 }
 
-// a member's name: "x.o/" (GNU short name), "/<offset>" into the long-name table ("name/\n" each)
-auto MemberName(const std::string& field, std::string_view long_names) -> std::string {
-  std::string name = field;
-  if (field.size() > 1 && field.starts_with('/')) {
-    const std::optional<std::uint64_t> index = ParseUint(std::string_view(field).substr(1));
-    const std::string_view rest = index && *index < long_names.size() ? long_names.substr(*index) : "";
-    name = rest.substr(0, rest.find('\n'));
-  }
-  if (name.ends_with('/')) {
-    name.pop_back();
-  }
-  return name;
-}
-
 // a thin archive's member: a file named relative to the archive
 auto ThinMemberSonames(const fs::path& archive, const std::string& member) -> std::vector<std::string> {
-  const fs::path on_disk = fs::path(member).is_absolute() ? fs::path(member) : archive.parent_path() / member;
+  const fs::path on_disk = ThinMemberPath(archive, member);
   const UniqueFd object(::open(on_disk.c_str(), O_RDONLY | O_CLOEXEC));  // NOLINT(cppcoreguidelines-pro-type-vararg)
   return object.valid() ? SonamesAt(FileReader(object.get()), 0, true) : std::vector<std::string>{};
 }
 
-// every member of a GNU/SysV ar archive (what llvm-ar writes on ELF platforms). A thin archive
-// (meson's internal static libraries) holds only names: the members are files beside it
-auto ArchiveSonames(int file, const fs::path& path, bool thin) -> std::vector<std::string> {
+// every member of an ar archive. A thin archive (meson's internal static libraries) holds only
+// names: the members are files beside it
+auto ArchiveSonames(int file, const fs::path& path, const ArListing& listing) -> std::vector<std::string> {
   std::vector<std::string> out;
-  std::string long_names;
-  for (std::uint64_t offset = kArMagic.size();;) {
-    const std::optional<std::string> header = ReadAt(file, offset, kArHeader);
-    const std::optional<std::uint64_t> size = header && header->substr(kArEndAt) == "`\n"
-                                                  ? ParseUint(Trim(header->substr(kArSizeAt, kArSizeField)))
-                                                  : std::nullopt;
-    if (!size) {
-      break;
-    }
-    const std::string field(Trim(header->substr(0, kArNameField)));
-    const std::uint64_t data = offset + kArHeader;
-    // the symbol tables and the long-name table are stored in thin archives too
-    const bool special = field == "/" || field == "/SYM64/" || field == "//";
-    if (field == "//") {
-      long_names = ReadAt(file, data, *size).value_or("");
-    } else if (!special && thin) {
-      Merge(out, ThinMemberSonames(path, MemberName(field, long_names)));
-    } else if (!special) {
-      Merge(out, SonamesAt(FileReader(file), data, true));
-    }
-    const std::uint64_t stored = thin && !special ? 0 : *size;
-    offset = data + stored + (stored % 2);  // members start on even offsets
+  for (const ArMember& member : listing.members) {
+    Merge(out, listing.thin ? ThinMemberSonames(path, member.name) : SonamesAt(FileReader(file), member.data, true));
   }
   return out;
 }
@@ -239,9 +177,8 @@ auto LinkInputDlopenSonames(const fs::path& path) -> std::vector<std::string> {
   if (!file.valid()) {
     return {};
   }
-  const std::optional<std::string> magic = ReadAt(file.get(), 0, kArMagic.size());
-  if (magic == kArMagic || magic == kThinMagic) {
-    return ArchiveSonames(file.get(), path, magic == kThinMagic);
+  if (const std::optional<ArListing> listing = ListArchive(file.get())) {
+    return ArchiveSonames(file.get(), path, *listing);
   }
   return SonamesAt(FileReader(file.get()), 0, true);
 }
