@@ -1,8 +1,8 @@
 # The `debug` output: DWARF split off what was linked here. ELF by build-id, Mach-O as .dSYM by UUID
 use core.nu *
 
-# Moves the DWARF of every ELF jig linked here (marked by its package note) to `debug` under
-# lib/debug/.build-id/, leaving .symtab and a .gnu_debuglink. Such a file with code but no
+# Moves the DWARF and .symtab of every ELF jig linked here (marked by its package note) to `debug`
+# under lib/debug/.build-id/, leaving .dynsym and a .gnu_debuglink. Such a file with code but no
 # DWARF means the build strips or drops -g: an error. Left alone: upstream binaries, copies
 # from a dependency (already split), stubs whose .text is only crt glue (libpython3.so)
 export def split-debug [out: path, debug: path, njobs: int, files: table]: nothing -> nothing {
@@ -24,7 +24,7 @@ export def split-debug [out: path, debug: path, njobs: int, files: table]: nothi
     let dbg = $"($debug)/lib/debug/.build-id/($g.id | str substring 0..<2)/($g.id | str substring 2..).debug"
     mkdir ($dbg | path dirname)
     ^llvm-objcopy --only-keep-debug $g.items.0.file $dbg
-    for f in $g.items.file { ^llvm-objcopy --strip-debug $"--add-gnu-debuglink=($dbg)" $f }
+    for f in $g.items.file { ^llvm-objcopy --strip-unneeded $"--add-gnu-debuglink=($dbg)" $f }
   } | ignore
   note debug $"($ours.id | uniq | length) files, (du $debug | get 0.apparent)"
 }
