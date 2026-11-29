@@ -112,6 +112,7 @@ auto BuildManifest(CacheClient& cache, const RequestKey& request_key, std::span<
   const Store& store = Store::Get();
   PrefetchIdentities(cache, inputs);
   std::string text;
+  bool complete = true;
   Hasher hasher;
   hasher.Field(request_key.text());
   const auto add = [&](const std::string& line) -> void {
@@ -124,6 +125,8 @@ auto BuildManifest(CacheClient& cache, const RequestKey& request_key, std::span<
     }
     if (const std::optional<std::string> identity = store.InputId(path)) {
       add(std::format("{}\t{}", store.Key(path), *identity));
+    } else if (Exists(path)) {
+      complete = false;
     }
   }
   // store paths stay absent; what exists by now the compiler wrote itself (-o, -MF)
@@ -136,7 +139,7 @@ auto BuildManifest(CacheClient& cache, const RequestKey& request_key, std::span<
       add(key);
     }
   }
-  return Manifest{.text = std::move(text), .result_key = ResultKey(hasher.Finish())};
+  return Manifest{.text = std::move(text), .result_key = ResultKey(hasher.Finish()), .complete = complete};
 }
 
 auto ValidateManifest(CacheClient& cache, const RequestKey& request_key, std::string_view manifest_text)
