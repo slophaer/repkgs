@@ -22,7 +22,8 @@ export def exports-of [p: path]: nothing -> record<name: string, includeDirs: li
     aclocalDirs: ($e.aclocalDirs? | default { existing $p ["share/aclocal"] })
     # `{root}` in values: this package's own store path (kept relative in exports.json so the output stays relocatable)
     env: ($e.env? | default {} | items {|k, v| [$k (do $expand $v)] } | into record)
-    propagate: ($e.propagate? | default [])
+    # `{store}/<hash>-<name>`: the text keeps the hash, so Nix still sees the reference
+    propagate: ($e.propagate? | default [] | each { do $expand $in })
     # PE: what RUNPATH would record (builder/launchers.nu)
     dllDirs: ($e.dllDirs? | default [] | each { do $expand $in })
   }
@@ -57,6 +58,8 @@ export def write-exports [out: string, spec: record, platform: record, deps: lis
   let exports = ($exports | update propagate { $in ++ (required-deps $out $deps $exports) | uniq })
   let rel = {|s| $s | str replace -a $out "{root}" | str replace -a $env.NIX_STORE "{store}" }
   let exports = (if ($exports.dllDirs | is-empty) { $exports | reject dllDirs } else { $exports | update dllDirs { each { do $rel $in } } })
+  # an image copies the closure to another store directory: exports.json names no store path
+  let exports = ($exports | update propagate { each { do $rel $in } })
   # bin: what bin/ holds after the build (not hidden launchers), for consumers that link names
   let exports = ($exports | insert bin (list-bin $out $platform))
   $exports | to json | save -f $"($out)/exports.json"

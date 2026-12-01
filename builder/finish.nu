@@ -42,6 +42,19 @@ def relativize-text [prefix: string, var: string, files: list<string>]: nothing 
   }
 }
 
+# The same for the store paths of the dependencies (libssh2.pc: -L/nix/store/<hash>-openssl/lib):
+# `<var>/../../..` is the store directory. The hash stays in the text, so the reference stays. An
+# image copies the closure into another store directory, and the files keep their meaning there
+def relativize-store [prefix: string, var: string, files: list<string>]: nothing -> nothing {
+  if ($files | is-empty) { return }
+  let store = $"($env.NIX_STORE)/"
+  for f in (^grep -lF $store ...$files | complete | get stdout | lines) {
+    let up = ($f | path dirname | path relative-to $prefix | path split | each { ".." } | append ".." | str join "/")
+    let text = (open --raw $f | str replace -a $store $"${($var)}/($up)/")
+    $text | save -f $f
+  }
+}
+
 # documentation quoting the configured prefix has no relative form
 def generic-man-prefix [prefix: string, pages: list<string>]: nothing -> nothing {
   if ($pages | is-empty) { return }
@@ -75,6 +88,8 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
   ^chmod -R u+w $prefix # some install -m 0444
   relativize-text $prefix pcfiledir ($inv | where type == f and rel =~ '\.pc$' | get path)
   relativize-text $prefix CMAKE_CURRENT_LIST_DIR ($inv | where type == f and rel =~ '\.cmake$' | get path)
+  relativize-store $prefix pcfiledir ($inv | where type == f and rel =~ '\.pc$' | get path)
+  relativize-store $prefix CMAKE_CURRENT_LIST_DIR ($inv | where type == f and rel =~ '\.cmake$' | get path)
   generic-man-prefix $prefix ($inv | where type == f and rel starts-with share/man/ | get path)
   relativize-scripts $prefix
   relativize-links $prefix $dest

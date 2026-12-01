@@ -1,0 +1,4 @@
+Name: store-text
+Description: names its dependency C by its store path
+Version: 1
+Libs.private: -L@C@/lib -lc_propagate
