@@ -38,6 +38,7 @@ lib.mergeAttrsList (map forPlatform platforms)
 // prefixed "builder-" (import ../tests/builder { inherit system; })
 // {
   openssl = import ../tests/openssl.nix { inherit system; };
+  libcap = import ../tests/libcap.nix { inherit system; };
   treefmt =
     pkgs.runCommand "treefmt-check"
       {
