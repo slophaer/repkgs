@@ -39,6 +39,7 @@ lib.mergeAttrsList (map forPlatform platforms)
 // {
   elfutils = import ../tests/elfutils.nix { inherit system; };
   openssl = import ../tests/openssl.nix { inherit system; };
+  libcap = import ../tests/libcap.nix { inherit system; };
   bootstrap-libc = import ../tests/bootstrap-libc.nix { inherit system; };
   bootstrap-debug = import ../tests/bootstrap-debug.nix { inherit system; };
   bootstrap-charmaps = import ../tests/bootstrap-charmaps.nix { inherit system; };
