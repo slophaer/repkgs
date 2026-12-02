@@ -1,0 +1,21 @@
+diff --git a/libtoolize.in b/libtoolize.in
+--- a/libtoolize.in	2026-12-02 17:21:50.525572628 -0500
++++ b/libtoolize.in	2026-12-02 17:21:59.985575788 -0500
+@@ -1961,11 +1961,12 @@
+   pkgmacro_files="@pkgmacro_files@"
+ 
+   # Locations for important files:
+-  prefix="@prefix@"
+-  datadir="@datadir@"
+-  pkgauxdir="@pkgauxdir@"
+-  pkgltdldir="@pkgdatadir@"
+-  aclocaldir="@aclocaldir@"
++  # repkgs: the install prefix, from where this script is, rather than compiled in
++  prefix=$(cd -P "$(dirname "$0")/.." && pwd)
++  datadir="$prefix/share"
++  pkgauxdir="$datadir/libtool/build-aux"
++  pkgltdldir="$datadir/libtool"
++  aclocaldir="$datadir/aclocal"
+ 
+   # Allow the user to override the master libtoolize repository:
+   if test -n "$_lt_pkgdatadir"; then
