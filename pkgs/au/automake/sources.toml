@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:gnu/automake"
+
+[[source]]
+key = "default"
+url = "https://ftp.gnu.org/gnu/automake/automake-{version}.tar.xz"
+hash = "sha256-fZ9KZr+OM9guFmXoEJ+sjYOzh8DwZkZxUCueHQZtUTA="
+
+[pin]
+version = "1.20"
+date = "2026-11-07"

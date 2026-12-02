@@ -1,0 +1,63 @@
+diff --git a/bin/aclocal.in b/bin/aclocal.in
+--- a/bin/aclocal.in	2026-12-02 17:20:59.193553595 -0500
++++ b/bin/aclocal.in	2026-12-02 17:20:59.338553654 -0500
+@@ -21,9 +21,13 @@
+ 
+ use 5.006; use strict; use warnings;
+ 
++# repkgs: the install prefix, from where this script is, rather than compiled in
++our $pkgs_prefix;
+ BEGIN
+ {
+-  unshift (@INC, '@datadir@/@PACKAGE@-@APIVERSION@')
++  use Cwd ();
++  ($pkgs_prefix = Cwd::realpath ($0)) =~ s,/[^/]*/[^/]*$,,;
++  unshift (@INC, "$pkgs_prefix/share/@PACKAGE@-@APIVERSION@")
+     unless $ENV{AUTOMAKE_UNINSTALLED};
+ }
+ 
+@@ -63,8 +67,8 @@
+ # --aclocal-path option/ACLOCAL_PATH environment variable, and reset
+ # with the '--system-acdir' option.
+ my @user_includes = ();
+-my @automake_includes = ('@datadir@/aclocal-' . $APIVERSION);
+-my @system_includes = ('@datadir@/aclocal');
++my @automake_includes = ("$pkgs_prefix/share/aclocal-" . $APIVERSION);
++my @system_includes = ("$pkgs_prefix/share/aclocal");
+ my $aclocal_path = '';
+ 
+ # Whether we should copy M4 file in $user_includes[0].
+diff --git a/bin/automake.in b/bin/automake.in
+--- a/bin/automake.in	2026-12-02 17:20:59.193553595 -0500
++++ b/bin/automake.in	2026-12-02 17:20:59.335553653 -0500
+@@ -24,9 +24,13 @@
+ 
+ use 5.006; use strict; use warnings;
+ 
++# repkgs: the install prefix, from where this script is, rather than compiled in
++our $pkgs_prefix;
+ BEGIN
+ {
+-  unshift (@INC, '@datadir@/@PACKAGE@-@APIVERSION@')
++  use Cwd ();
++  ($pkgs_prefix = Cwd::realpath ($0)) =~ s,/[^/]*/[^/]*$,,;
++  unshift (@INC, "$pkgs_prefix/share/@PACKAGE@-@APIVERSION@")
+     unless $ENV{AUTOMAKE_UNINSTALLED};
+ 
+   # Override SHELL.  This is required on DJGPP so that system() uses
+diff --git a/lib/Automake/Config.in b/lib/Automake/Config.in
+--- a/lib/Automake/Config.in	2026-12-02 17:20:59.190553594 -0500
++++ b/lib/Automake/Config.in	2026-12-02 17:20:59.340553655 -0500
+@@ -32,7 +32,11 @@
+ our $PACKAGE_BUGREPORT = '@PACKAGE_BUGREPORT@';
+ our $VERSION = '@VERSION@';
+ our $RELEASE_YEAR = '@RELEASE_YEAR@';
+-our $libdir = $ENV{"AUTOMAKE_LIBDIR"} || '@datadir@/@PACKAGE@-@APIVERSION@';
++# repkgs: the directory this module was loaded from, rather than compiled in
++use Cwd ();
++use File::Basename ();
++our $libdir = $ENV{"AUTOMAKE_LIBDIR"}
++  || File::Basename::dirname (File::Basename::dirname (Cwd::realpath (__FILE__)));
+ 
+ our $perl_threads = 0;
+ # We need at least this version for CLONE support.
