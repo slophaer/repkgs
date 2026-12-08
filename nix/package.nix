@@ -705,10 +705,15 @@ let
     # into the package by the target compiler when cross
     buildLibraries = args.buildLibraries or [ ];
     # [pin] sys: libraries the lock files can link (builder/sys-libs.nu). Those the set lacks
-    # here are left to the locked package (vendored copy or feature off)
+    # here are left to the locked package (vendored copy or feature off). A library that
+    # `dependencies` names already, as a variant with the same pname, is not added a second time
     dependencies =
       (args.dependencies or [ ])
-      ++ map (n: pkgs.${n}) (filter (n: pkgs.${n}.supported or false) (if sys == null then [ ] else sys))
+      ++ map (n: pkgs.${n}) (
+        filter (
+          n: pkgs.${n}.supported or false && !(any (d: d.pname == n) (args.dependencies or [ ]))
+        ) (if sys == null then [ ] else sys)
+      )
       ++ concatMap (u: buildSystems.${u}.dependencies) uses;
   };
   drv = derivation (
