@@ -38,6 +38,7 @@ lib.mergeAttrsList (map forPlatform platforms)
 // prefixed "builder-" (import ../tests/builder { inherit system; })
 // {
   libcap = import ../tests/libcap.nix { inherit system; };
+  libgit2-local = import ../tests/libgit2-local.nix { inherit system; };
   sbom = import ../tests/sbom.nix { inherit system; };
   set = import ../tests/set.nix { inherit system; };
   treefmt =

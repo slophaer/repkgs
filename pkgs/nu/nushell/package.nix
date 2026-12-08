@@ -1,4 +1,4 @@
-{ package }:
+{ package, pkgs }:
 package {
   name = "nushell";
   uses = [ "cargo" ];
@@ -11,6 +11,9 @@ package {
     "trash-support"
     "rustls-tls"
   ];
+  # `nu` reads the repository of the current directory (fff-search) and fetches nothing with git:
+  # no ssh and no https. http goes through rustls.
+  dependencies = [ pkgs.libgit2-local ];
   tests.run = false; # the suite spawns `nu` against a home directory and a tty
   bin = [ "nu" ];
 }
