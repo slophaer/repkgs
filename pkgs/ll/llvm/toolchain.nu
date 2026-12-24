@@ -7,7 +7,8 @@ def complibs []: nothing -> path {
   let lib = $"($env.NIX_BUILD_TOP)/complibs"
   mkdir $"($lib)/include" $"($lib)/lib" $"($lib)/obj"
   let compile = {|flags: list<string>, srcs: list<path>|
-    $srcs | par-each --threads (cores) {|f|
+    # keep-order: completion order would become the member order, and lld lays code out by it
+    $srcs | par-each --keep-order --threads (cores) {|f|
       let obj = $"($lib)/obj/($f | path basename).o"
       ^cc -O2 -fPIC ...$flags -c $f -o $obj
       $obj
