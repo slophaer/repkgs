@@ -134,6 +134,7 @@ export def write-launcher [name: string, program: string, args: list<string>, va
 export def fix-shebangs [dir: path, njobs: int = 4, --undo]: nothing -> nothing {
   let ledger = $"($env.NIX_BUILD_TOP)/shebangs"
   if $undo and not ($ledger | path exists) { return }
+  if not ($dir | path exists) { return }  # npm ci makes no node_modules without dependencies
   # installers drop the x bit, so --undo looks at all files
   let grep = (if $undo { '^#! ?/nix/store/' } else { '^#! ?(/usr(/local)?)?/bin/' })
   # find passes a failure of its command on, and grep's 1 (no match in this batch) is none
