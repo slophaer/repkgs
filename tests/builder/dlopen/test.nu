@@ -6,7 +6,7 @@ use finish.nu [dlopen-check inventory]
 
 let real = $"($env.pkg)/bin/.dlz"
 let bin = (if ($real | path exists) { $real } else { $"($env.pkg)/bin/dlz" })
-let rpath = (^llvm-readelf -d $bin | lines | where { $in =~ RUNPATH } | str join "\n")
+let rpath = (^llvm-readelf -d $bin | collect | lines | where { $in =~ RUNPATH } | str join "\n")
 assert $"RUNPATH names zlib: ($rpath)" ($rpath =~ 'zlib/lib')
 assert $"RUNPATH is relative: ($rpath)" (not ($rpath =~ '\[/nix/store'))
 let out = (^env -i $"($env.pkg)/bin/dlz" | complete)
