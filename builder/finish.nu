@@ -49,7 +49,7 @@ def relativize-text [prefix: string, var: string, files: list<string>]: nothing 
 def relativize-store [prefix: string, var: string, files: list<string>]: nothing -> nothing {
   if ($files | is-empty) { return }
   let store = $"($env.NIX_STORE)/"
-  for f in (^grep -lF $store ...$files | complete | get stdout | lines) {
+  for f in (grep-files "-lF" $store ...$files) {
     let up = ($f | path dirname | path relative-to $prefix | path split | each { ".." } | append ".." | str join "/")
     let text = (open --raw $f | str replace -a $store $"${($var)}/($up)/")
     $text | save -f $f
@@ -112,7 +112,7 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
   }
   # files may name the declared prefix (e.g. /usr/lib/systemd): allowed, reported
   if ($declared_prefix | is-not-empty) {
-    let declared_hits = (^grep -rlF $declared_prefix $prefix | complete | get stdout | lines)
+    let declared_hits = (grep-files "-rlF" $declared_prefix $prefix)
     if ($declared_hits | is-not-empty) {
       note declared-prefix $"($declared_hits | length) files contain the declared prefix ($declared_prefix)"
     }
