@@ -6,7 +6,7 @@ use lib.nu *
 # `cp -s` writes absolute targets. The store path is rewritten when the output is added, but a closure
 # copied elsewhere must still resolve: make every link point to its target relative to its own directory
 def relativize-links [out: path]: nothing -> nothing {
-  for l in (^find $out -type l | lines | sort) {
+  for l in (^find $out -type l | collect | lines | sort) {
     let target = (^readlink $l | str trim)
     if not ($target | str starts-with "/") { continue }
     let from = ($l | path dirname | path split)
