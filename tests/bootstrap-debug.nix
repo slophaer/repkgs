@@ -10,9 +10,8 @@ in
 derivation {
   name = "check-bootstrap-debug";
   inherit system;
-  libc = native.libc;
+  inherit (native) libc runtimes;
   libcDebug = native.libc.debug or "";
-  runtimes = native.runtimes;
   runtimesDebug = native.runtimes.debug or "";
   __contentAddressed = true;
   outputHashMode = "recursive";

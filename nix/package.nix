@@ -733,9 +733,9 @@ let
     dependencies =
       (args.dependencies or [ ])
       ++ map (n: pkgs.${n}) (
-        filter (
-          n: pkgs.${n}.supported or false && !(any (d: d.pname == n) (args.dependencies or [ ]))
-        ) (if sys == null then [ ] else sys)
+        filter (n: pkgs.${n}.supported or false && !(any (d: d.pname == n) (args.dependencies or [ ]))) (
+          if sys == null then [ ] else sys
+        )
       )
       ++ concatMap (u: buildSystems.${u}.dependencies) uses;
   };
