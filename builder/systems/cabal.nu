@@ -84,6 +84,8 @@ def save-units [c: record, before: list<string>]: nothing -> nothing {
     let tar = $"($c.build)/($id).tar.zst"
     let conf = ([$"package.db/($id).conf"] | where { $"(unit-dir)/($in)" | path exists })
     ^bsdtar -c --zstd -f $tar -C (unit-dir) $id ...$conf
+    # a unit that is not stored is built again next time
+    # ast-grep-ignore: complete-discarded
     ^jig cache put $"($env.CABAL_UNIT_KEY)/($id)" $tar | complete | ignore
     rm $tar
   }

@@ -1,0 +1,13 @@
+id: complete-discarded
+language: nu
+severity: error
+# complete-unchecked sees a pipeline that ends in `complete`. Here the next command drops the
+# record's exit_code. grep: `grep-files` (builder/core.nu) knows that 1 is "no match"
+message: "`complete | get stdout` and `complete | ignore` throw the exit code away: bind the record with `let` and test exit_code, or use `grep-files`"
+rule:
+  kind: pipe_element
+  regex: '^(get (stdout|stderr)|ignore)\b'
+  follows:
+    kind: pipe_element
+    regex: '^complete\s*$'
+    stopBy: {any: [{kind: pipe_element}, {kind: ERROR}]}

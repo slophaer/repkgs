@@ -26,6 +26,8 @@ export def rebuilds [base: string]: nothing -> record<changed: int, total: int> 
   let r = (^git -C $root worktree add --detach --quiet $tmp $base | complete)
   if $r.exit_code != 0 { error make {msg: $"git worktree add ($base): ($r.stderr | str trim)"} }
   let old = (try { {ok: (drvs $tmp)} } catch {|e| {err: $e.msg} })
+  # clean-up: what was measured above counts, not this
+  # ast-grep-ignore: complete-discarded
   ^git -C $root worktree remove --force $tmp | complete | ignore
   if $old.err? != null { error make {msg: $old.err} }
   let new = (drvs $root)

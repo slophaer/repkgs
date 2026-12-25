@@ -68,6 +68,14 @@ export def --wrapped x [cmd: string, ...args: string]: nothing -> nothing {
   ^$cmd ...$args
 }
 
+# lines grep prints. Exit 1 is "no match": an empty list. More is an error grep reports on stderr,
+# and a check that read only the output would take it for "nothing found"
+export def grep-files [...args: string]: nothing -> list<string> {
+  let r = (^grep ...$args | complete)
+  if $r.exit_code > 1 { error make {msg: $"grep ($args | first) exited ($r.exit_code): ($r.stderr | str trim)"} }
+  $r.stdout | lines
+}
+
 # absolute path of a tool on PATH
 export def tool [name: string]: nothing -> path {
   let hits = (which $name)
@@ -126,9 +134,12 @@ export def write-launcher [name: string, program: string, args: list<string>, va
 export def fix-shebangs [dir: path, njobs: int = 4, --undo]: nothing -> nothing {
   let ledger = $"($env.NIX_BUILD_TOP)/shebangs"
   if $undo and not ($ledger | path exists) { return }
+  if not ($dir | path exists) { return }  # npm ci makes no node_modules without dependencies
   # installers drop the x bit, so --undo looks at all files
   let grep = (if $undo { '^#! ?/nix/store/' } else { '^#! ?(/usr(/local)?)?/bin/' })
-  let hits = (^find $dir -type f ...(if $undo { [] } else { [-perm -u+x] }) -size -1024k -exec grep -lE $grep '{}' + | complete | get stdout | lines)
+  # find passes a failure of its command on, and grep's 1 (no match in this batch) is none
+  const GREP = 'grep -lE "$0" "$@" || [ $? -eq 1 ]'
+  let hits = (^find $dir -type f ...(if $undo { [] } else { [-perm -u+x] }) -size -1024k -exec sh -c $GREP $grep '{}' + | collect | lines)
   if ($hits | is-empty) { return }
   if $undo {
     # only verbatim installed copies of what prepare rewrote: build systems write store shebangs too

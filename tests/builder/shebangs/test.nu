@@ -30,5 +30,7 @@ assert "not on PATH: untouched" ((do $got missing) == $cases.missing)
 $"#!($sh)\nimport sys" | save -f $"($dir)/generated"
 fix-shebangs $dir --undo
 for n in [env args abs stub] { assert $"undo ($n)" ((do $got $n) == ($cases | get $n)) }
+# an npm package without dependencies has no node_modules
+fix-shebangs $"($dir)/missing"
 assert "generated stays" ((do $got generated) == $"#!($sh)\nimport sys")
 done
