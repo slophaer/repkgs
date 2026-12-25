@@ -15,7 +15,10 @@ def elves [dir: path]: nothing -> list<string> {
 def dyn [f: path]: nothing -> record<needed: list<string>, runpath: list<string>, interp: string> {
   let d = (^llvm-readelf -dW $f | collect | lines)
   let pick = {|tag| $d | where { $in =~ $"\(($tag)\)" } | each { $in | parse -r '\[(?<v>.*)\]' | get v.0 } }
-  let interp = (^llvm-readelf -p .interp $f | complete | get stdout | lines
+  # a library has no .interp: readelf warns about that on stderr and exits 0
+  let r = (^llvm-readelf -p .interp $f | complete)
+  if $r.exit_code != 0 { error make {msg: $"llvm-readelf ($f): ($r.stderr | str trim)"} }
+  let interp = ($r.stdout | lines
     | parse -r '^\s*\[\s*\w+\]\s*(?<p>.+)$' | get -o p.0 | default "")
   {needed: (do $pick NEEDED), runpath: (do $pick RUNPATH | each { split row ":" } | flatten), interp: $interp}
 }

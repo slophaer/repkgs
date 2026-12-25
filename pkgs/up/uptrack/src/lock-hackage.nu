@@ -35,7 +35,10 @@ def solve [src: path, sub: string, o: record, old: record]: nothing -> table<nam
   let base = (if ($project | path exists) { open --raw $project } else { "packages: ." })
   $"($base)\n($o.project? | default "")\npreferences: ($prefs)\n" | save -f $project
   let r = (with-env {CABAL_DIR: $home} {
-    if (glob $"($home)/packages/*/01-index.tar" | is-empty) { ^$cabal update | complete | ignore }
+    if (glob $"($home)/packages/*/01-index.tar" | is-empty) {
+      let u = (^$cabal update | complete)
+      if $u.exit_code != 0 { error make {msg: $"cabal update: ($u.stderr | lines | last 3 | str join "\n")"} }
+    }
     ^$cabal freeze $"--project-dir=($work)" -w $ghc --disable-tests --disable-benchmarks ...($o.flags? | default []) | complete
   })
   let freeze = (if $r.exit_code == 0 { open --raw $"($work)/cabal.project.freeze" } else { "" })
