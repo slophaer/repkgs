@@ -2,7 +2,7 @@
 { package, pkgs }:
 package {
   name = "test-execfn";
-  version = "1";
+  version = pkgs.zlib.version; # what the program prints, for the version check
   source = ./src;
   phases = [
     {
