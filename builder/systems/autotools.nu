@@ -56,7 +56,8 @@ def install-tool []: nothing -> string { $"((ctx).build)/install" }
 
 def unrecord-install-tool [out: string]: nothing -> nothing {
   # grep, not glob+open: one process over the tree instead of nu reading every file
-  let files = (^grep -rlFI (install-tool) $out | complete | get stdout | lines)
+  ^chmod -R u+rwX $out # some install -m 0111
+  let files = (grep-files "-rlFI" (install-tool) $out)
   for f in $files { edit $f { str replace -a (install-tool) install } }
 }
 

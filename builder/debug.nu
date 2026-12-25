@@ -62,6 +62,8 @@ export def split-debug-macho [out: path, debug: path, njobs: int, files: table]:
   strip-archives $out ($files | where rel =~ '\.[ao]$')
   let machos = ($files | where size > 3072 and rel !~ '\.(a|o|rlib)$' | get path | where { is-macho $in })
   let ours = ($machos | par-each --threads $njobs {|f|
+    # llvm-nm may fail: a java class starts with the magic of a fat Mach-O
+    # ast-grep-ignore: complete-discarded
     if (^llvm-nm -ap $f | complete | get stdout | str contains " OSO ") {
       let uuid = (^llvm-objdump --macho --private-headers $f | parse -r 'uuid (?<u>[0-9A-F-]+)' | get -o u.0)
       if $uuid != null { {file: $f, uuid: $uuid} }
