@@ -11,6 +11,11 @@ let
   cross = system != buildSystem;
   cpu = builtins.head (builtins.split "-" system);
   ps = import nixpkgs {
+    # tzdata's `make check` compares zones from the build's clock onwards (now.ck): it passed on
+    # Hydra and fails on 2026-11-19, so a build from source cannot reach the seed. The data does
+    # not depend on the check. Python records tzdata's path, and the seed's python records its
+    # own, so the override must hold on every route or the seed differs.
+    overlays = [ (_: prev: { tzdata = prev.tzdata.overrideAttrs { doCheck = false; }; }) ];
     localSystem = buildSystem;
     crossSystem = {
       config = "${cpu}-unknown-linux-musl";
@@ -102,7 +107,22 @@ let
     dontFixup = true;
   };
 
-  nu = ps.nushell.override { additionalFeatures = _p: [ ]; };
+  # pest_consume_macros 1.1.0 generates the `AliasedRule` enum and its match arms in HashMap order,
+  # which is random per process, so nu's human-date-parser code differed between two builds of
+  # one derivation. A BTreeMap makes the order the identifiers' (proc_macro2::Ident is Ord).
+  # nixpkgs wraps cargo in cargo-auditable, which cargo then calls as the workspace wrapper.
+  # Cargo hashes that wrapper's path into the -C metadata of workspace crates, so nu's own crates
+  # got other symbols whenever cargo-auditable's store path changed (it does with the rust that
+  # built it). Without the wrapper the build depends on the compiler's bytes only.
+  nu = (ps.nushell.override { additionalFeatures = _p: [ ]; }).overrideAttrs (o: {
+    nativeBuildInputs = builtins.filter (
+      p: !(ps.lib.hasPrefix "auditable-" (p.name or ""))
+    ) o.nativeBuildInputs;
+    postPatch = (o.postPatch or "") + ''
+      sed -i 's/HashMap/BTreeMap/g' \
+        $NIX_BUILD_TOP/*-vendor/source-registry-0/pest_consume_macros-1.1.0/src/make_parser.rs
+    '';
+  });
   bsdtar = ps.libarchive;
   # nu has no ln/chmod/readlink and configure scripts need expr/tr/sed/... before anything is built
   toybox = ps.toybox.overrideAttrs (_o: {
@@ -162,9 +182,11 @@ let
       rm -rf test idlelib tkinter turtledemo ensurepip lib2to3 config-3* site-packages
       rm -rf $out/share $out/lib/pkgconfig $out/bin/idle* $out/bin/pydoc* $out/lib/libpython*.a $out/include
       find $out -name __pycache__ -prune -exec rm -rf {} +
+      # -B: the import check must not write __pycache__ back; a .pyc holds its source's mtime
+      # at build time, so the seed differed between two builds
       ${pkgs.lib.optionalString (
         !cross
-      ) ''$out/bin/python3 -c "import sys, os, re, json, subprocess, argparse"''}
+      ) ''$out/bin/python3 -B -c "import sys, os, re, json, subprocess, argparse"''}
     '';
     dontFixup = true;
   };
