@@ -22,9 +22,9 @@ struct RustInvocation {
   std::string crate_name;
   std::string out_dir;
   std::string sysroot;  // --sysroot: where cross builds find the target's libstd
-  // -C metadata / -C extra-filename are cargo's dependency-graph hash: they name the outputs but
-  // do not change their contents beyond that name, so they stay out of the key. Artifacts are
-  // stored with the stem replaced by "@" and renamed on restore
+  // -C extra-filename, to find the dep-info. It is in the key too, with -C metadata: rustc hashes
+  // metadata into the crate id, so into every symbol name, and writes extra-filename into the rmeta
+  // and the rlib's member names
   std::string extra_filename;
   bool links = false;
   bool has_crate_type = false;
@@ -43,10 +43,10 @@ struct DepInfo {
 };
 auto ParseDepInfo(std::string_view text) -> DepInfo;
 
-// The artifacts of one rustc run as one blob: "<name> <octal mode> <size>\n<bytes>" per file, the
-// metadata stem in the name replaced by "@". UnpackFiles restores them under `stem` into `dir`
-auto PackFiles(std::span<const std::string> paths, std::string_view stem) -> std::string;
-auto UnpackFiles(std::string_view blob, const std::filesystem::path& dir, std::string_view stem) -> bool;
+// The artifacts of one rustc run as one blob: "<name> <octal mode> <size>\n<bytes>" per file.
+// UnpackFiles restores them into `dir`
+auto PackFiles(std::span<const std::string> paths) -> std::string;
+auto UnpackFiles(std::string_view blob, const std::filesystem::path& dir) -> bool;
 
 auto RunRustcMode(std::span<const std::string> args, const std::string& socket_path) -> int;
 

@@ -165,7 +165,7 @@ void TestStoreAmbiguousRoot() {
   fs::create_directories(tmp);
   assert(WriteFile(tmp / "z-aaaa.d", "deps/z-aaaa.d: " + first + "/src/lib.rs\n"));
   const std::vector<std::string> paths{(tmp / "z-aaaa.d").string()};
-  assert(!jig::UnpackFiles(jig::PackFiles(paths, "-aaaa"), tmp, "-bbbb"));
+  assert(!jig::UnpackFiles(jig::PackFiles(paths), tmp));
   fs::remove_all(tmp);
 }
 
@@ -232,6 +232,16 @@ void TestIncbin() {
   assert(!jig::ArgsMentionIncbin(std::vector<std::string>{}));
   assert(!jig::ArgsMentionIncbin(
       V({"-O2", "-DEMBED=1", "-Wa,--noexecstack", "-Iinclude", "-include", "x.h", "-c", "t.c"})));
+}
+
+// __DATE__ and __TIME__ expand to SOURCE_DATE_EPOCH, which is not in the key
+void TestBuildDate() {
+  assert(jig::MentionsBuildDate("const char* built = __DATE__ \" \" __TIME__;"));
+  assert(jig::MentionsBuildDate("#define STAMP __TIME__\n"));
+  assert(jig::MentionsBuildDate("-DSTAMP=__DATE__"));
+  assert(!jig::MentionsBuildDate("const char* file = __FILE__; int __DATE = 1;"));
+  // clang/Lex/Preprocessor.h: a comment and a longer name
+  assert(!jig::MentionsBuildDate("IdentifierInfo *Ident__DATE__, *Ident__TIME__; // __DATE__, __TIME__\n"));
 }
 
 // a word in a comment reads no file; the preprocessor drops comments before the assembler runs
@@ -548,17 +558,17 @@ void TestRustcDepfileReplay() {
   const std::string rlib = "rlib naming " + rule + "\n";
   assert(WriteFile(from / "dep-aaaa.d", depinfo) && WriteFile(from / "libdep-aaaa.rlib", rlib));
   const std::vector<std::string> paths{(from / "dep-aaaa.d").string(), (from / "libdep-aaaa.rlib").string()};
-  const std::string blob = jig::PackFiles(paths, "-aaaa");
-  assert(jig::UnpackFiles(blob, into, "-bbbb"));
+  const std::string blob = jig::PackFiles(paths);
+  assert(jig::UnpackFiles(blob, into));
   const std::string vendored = std::string(kVendor) + "/dep-1.0.0/src/lib.rs";
-  assert(jig::ReadFile(into / "dep-bbbb.d") == "deps/dep-aaaa.d: " + vendored + "\n\n" + vendored + ":\n# env-dep:X\n");
-  assert(jig::ReadFile(into / "libdep-bbbb.rlib") == rlib);
+  assert(jig::ReadFile(into / "dep-aaaa.d") == "deps/dep-aaaa.d: " + vendored + "\n\n" + vendored + ":\n# env-dep:X\n");
+  assert(jig::ReadFile(into / "libdep-aaaa.rlib") == rlib);
   // a root this build does not have (a vendor tree missing from $JIG_STORE_ROOTS) stays masked:
   // cargo would find "/nix/store/*-…" missing, rebuild and rerun build scripts. Not a hit
   const std::string stranger = store.dir() + "/" + std::string(jig::kStoreHashLength, 'c') + "-not-a-root";
   const std::string lost = "deps/dep-aaaa.d: " + stranger + "/src/lib.rs\n";
   assert(WriteFile(from / "dep-aaaa.d", lost));
-  assert(!jig::UnpackFiles(jig::PackFiles(paths, "-aaaa"), into, "-cccc"));
+  assert(!jig::UnpackFiles(jig::PackFiles(paths), into));
   fs::remove_all(tmp);
 }
 
@@ -589,7 +599,10 @@ void TestRustInvocation() {
   assert(inv.externs == V({"/b/deps/libbar-1.rmeta"}));
   assert(std::ranges::contains(inv.key_args, "--crate-type=lib"));
   assert(std::ranges::contains(inv.key_args, "--cap-lints=allow"));
-  assert(!std::ranges::contains(inv.key_args, "-C=metadata=abcd"));
+  // both end up in the bytes: metadata in every symbol name, extra-filename in the rmeta and in the
+  // rlib's member names. Without them in the key a leaf crate of one package answers for another's
+  assert(std::ranges::contains(inv.key_args, "-C=metadata=abcd"));
+  assert(std::ranges::contains(inv.key_args, "-C=extra-filename=-abcd"));
   assert(!inv.links);
   inv = jig::ParseRustInvocation(V({
       "--crate-name",
@@ -1027,6 +1040,7 @@ auto main() -> int {
   TestParseLink();
   TestIncbin();
   TestIncbinComments();
+  TestBuildDate();
   TestParseJoinedOutput();
   TestResponseFiles();
   TestDepfile();

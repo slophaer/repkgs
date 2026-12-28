@@ -369,8 +369,10 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
 
   // an included file may hold the .incbin (the source was checked before the lookup). Whatever the
   // assembler read is unknown, for a failure too ("Could not find incbin file" must not outlive the file)
-  if (std::ranges::any_of(
-          inputs, [](const std::string& input) -> bool { return MentionsIncbin(ReadFile(input).value_or("")); })) {
+  if (std::ranges::any_of(inputs, [](const std::string& input) -> bool {
+        const std::string text = ReadFile(input).value_or("");
+        return MentionsIncbin(text) || MentionsBuildDate(text);
+      })) {
     ForwardStdout(inv, run.status == 0 ? ReadFile(inv.output) : std::nullopt);
     LogOutcome("cc", Outcome::kPlainCompile, inv.source, clock);
     return run.status;
@@ -697,6 +699,26 @@ auto MentionsIncbinVerbatim(std::string_view text) -> bool {
 
 auto MentionsIncbin(std::string_view text) -> bool { return MentionsIncbinVerbatim(WithoutComments(text)); }
 
+auto MentionsBuildDate(std::string_view text) -> bool {
+  // the plain search first: nearly no file has the letters, and those that do need the comments cut
+  if (!text.contains("__DATE__") && !text.contains("__TIME__")) {
+    return false;
+  }
+  const std::string code = WithoutComments(text);
+  const auto identifier = [](char chr) -> bool {
+    return std::isalnum(static_cast<unsigned char>(chr)) != 0 || chr == '_';
+  };
+  for (const std::string_view word : {"__DATE__"sv, "__TIME__"sv}) {
+    for (size_t pos = 0; (pos = code.find(word, pos)) != std::string::npos; pos += word.size()) {
+      const size_t end = pos + word.size();
+      if ((pos == 0 || !identifier(code.at(pos - 1))) && (end == code.size() || !identifier(code.at(end)))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 auto ArgsMentionIncbin(std::span<const std::string> args) -> bool {
   return std::ranges::any_of(args, [](const std::string& arg) -> bool { return MentionsIncbinVerbatim(arg); });
 }
@@ -704,14 +726,14 @@ auto ArgsMentionIncbin(std::span<const std::string> args) -> bool {
 namespace {
 // The depfile does not name what .incbin or .include reads (see MentionsIncbin). The words of the
 // command line count too: a -D macro or a -Wa option can carry the directive. A .s is not
-// preprocessed, so its comments are not dropped
-auto ReadsUnlistedFiles(const Invocation& inv, std::string_view primary, std::span<const std::string> user_args)
-    -> bool {
+// preprocessed, so its comments are not dropped. The build date is not in the key either
+auto HasUnlistedInput(const Invocation& inv, std::string_view primary, std::span<const std::string> user_args) -> bool {
   if (inv.link) {
     return false;
   }
   const bool verbatim = fs::path(inv.source).extension() == ".s";
-  return (verbatim ? MentionsIncbinVerbatim(primary) : MentionsIncbin(primary)) || ArgsMentionIncbin(user_args);
+  return (verbatim ? MentionsIncbinVerbatim(primary) : MentionsIncbin(primary)) || ArgsMentionIncbin(user_args) ||
+         MentionsBuildDate(primary) || std::ranges::any_of(user_args, MentionsBuildDate);
 }
 }  // namespace
 
@@ -757,7 +779,7 @@ auto RunCcMode(std::string_view argv0, std::span<const std::string> raw_args, co
   if (inv.cacheable) {
     primary = PrimaryIdentity(inv);
     // before any lookup, so an entry stored for this source is not asked for either
-    if (primary && ReadsUnlistedFiles(inv, *primary, user_args)) {
+    if (primary && HasUnlistedInput(inv, *primary, user_args)) {
       inv.cacheable = false;
     }
   }

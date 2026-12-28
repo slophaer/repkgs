@@ -58,6 +58,12 @@ auto MentionsIncbinVerbatim(std::string_view text) -> bool;
 // all carry assembler text. All arguments are scanned, not a list of options: a missed option
 // would replay stale data, and a false hit (a path with the word in it) costs one compile.
 auto ArgsMentionIncbin(std::span<const std::string> args) -> bool;
+// Whether a text uses __DATE__ or __TIME__, outside comments and as a whole word (clang's own
+// Preprocessor.h has a member Ident__DATE__, and most of clang includes it). The compiler expands
+// them from SOURCE_DATE_EPOCH, the package's pin date, which is not in the key: an object from before
+// a version bump would replay the old date. Such a compile is never stored or replayed. In the key,
+// the date would miss on every object of a bump.
+auto MentionsBuildDate(std::string_view text) -> bool;
 
 // JIG_PASSTHROUGH: only the value "1" turns it on. Empty, "0", "false", "off" and every other
 // value keep the driver policy.
