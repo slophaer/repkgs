@@ -24,6 +24,16 @@ let
     split
     ;
   rig = import ../../pkgs/ri/rig/build.nix { inherit system; };
+  luau =
+    (import ../../nix/set.nix {
+      inherit system;
+      packages.luau-host = ./luau;
+    }).pkgs.luau-host;
+  luauModules = builtins.path {
+    path = ./luau;
+    name = "finish-luau";
+    filter = p: _: match ".*\\.luau" p != null;
+  };
   star = builtins.path {
     path = ./.;
     name = "finish-star";
@@ -121,9 +131,29 @@ let
         ''
         + done "star"
       );
+      luau = with' (
+        ''
+          {ctx: $env.PKGS_CTX, attrs: (attrs), store: $env.NIX_STORE, top: $env.NIX_BUILD_TOP} | to json -r | save $"($env.NIX_BUILD_TOP)/build.json"
+          ^${luau}/bin/luau-host ${luauModules}/main.luau $"($env.NIX_BUILD_TOP)/build.json"
+        ''
+        + done "luau"
+      );
     };
 in
-listToAttrs (
+{
+  luau-host = luau;
+  # every module against types.luau
+  luau-check = derivation {
+    name = "luau-check";
+    inherit system;
+    builder = "${set.bootstrap.seed}/bin/sh";
+    args = [
+      "-c"
+      "cd ${luauModules} && for f in *.luau; do ${luau}/bin/luau-analyze --mode=strict $f || bad=1; done; [ -z \"$bad\" ] && echo ok >$out"
+    ];
+  };
+}
+// listToAttrs (
   map
     (name: {
       inherit name;
