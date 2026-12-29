@@ -75,8 +75,22 @@ def watch-purl [pkg: record<name: string, upstream: record, watch: record>]: not
   }
 }
 
+# The newest releases on the release line of `current` that `best` hides: the newest with the same
+# major.minor and the newest with the same major. A security release often comes only there while
+# `best` is a new major version
+def on-line [current: string, best: string, versions: list<string>]: nothing -> list<string> {
+  let part = {|v, n| $v | str replace -r '^[vV](?=\d)' '' | split row "." | take $n }
+  [2 1] | each {|n|
+    let line = (do $part $current $n)
+    if (do $part $best $n) != $line {
+      $versions | where {|v| (do $part $v $n) == $line and (version cmp $v $current) > 0 } | version max
+    }
+  } | compact | uniq
+}
+
 # Adds `from`, `to` (null: nothing to do), `note` (why, or why not) and, when there is an update,
-# `pin` (the [pin] table to write) and the expanded `sources` [{key url unpack}]. Pure.
+# `line` (newer releases on the pinned line, when `to` leaves it), `pin` (the [pin] table to write)
+# and the expanded `sources` [{key url unpack}]. Pure.
 export def decide [pkgs: table, --prerelease]: nothing -> table {
   $pkgs | each {|pkg|
     let u = $pkg.upstream
@@ -100,7 +114,9 @@ export def decide [pkgs: table, --prerelease]: nothing -> table {
     if $current != null and (version cmp $best $current) <= 0 { return $entry }
     let c = ($eligible | where version == $best | first)
     let newer_pre = ($pkg.candidates | where prerelease | get version | where {|v| (version cmp $v $best) > 0 } | version max)
+    let line = (if $current == null { [] } else { on-line $current $best ($eligible | get version) })
     let note = ([
+      (if ($line | is-not-empty) { $"also on the line of ($current): ($line | str join ' ')" })
       (if $c.date != null { $"released ($c.date | into datetime | format date '%F')" })
       (if ($too_young | is-not-empty) { $"($too_young | length) newer held by every=($u.every)" })
       (if $newer_pre != null { $"pre-release ($newer_pre) ignored" })
@@ -109,7 +125,7 @@ export def decide [pkgs: table, --prerelease]: nothing -> table {
     # (jdk-bootstrap's file name spelling) is kept and usable as {key} in urls
     let pin = ($c | reject -o prerelease url sha256 | upsert date {|c| if $c.date? != null { $c.date | into datetime | format date '%F' } } | compact)
     let sources = ($pkg.source | each {|s| {key: $s.key, url: (expand $s.url $pin), unpack: ($s.unpack? | default true)} })
-    $entry | merge {to: $best, note: $note, candidate: $c, pin: $pin, sources: $sources}
+    $entry | merge {to: $best, line: $line, note: $note, candidate: $c, pin: $pin, sources: $sources}
   }
 }
 

@@ -7,8 +7,8 @@ hackage = "."
 [[source]]
 key = "default"
 url = "https://hackage.haskell.org/package/pandoc-cli-{version}/pandoc-cli-{version}.tar.gz"
-hash = "sha256-KaYuBXNhVoN0lVNdVD6ikVF7FRyKKJm7zJxdXkObY0c="
+hash = "sha256-SRTJK6CRsXmwGA+vXili5l+Vv1zP2BDln7Rvcga70aU="
 
 [pin]
-version = "3.11"
+version = "3.15"
 sys = ["zlib"]

@@ -4,12 +4,12 @@ purl = "pkg:github/junegunn/fzf"
 [[source]]
 key = "default"
 url = "https://github.com/junegunn/fzf/archive/refs/tags/{tag}.tar.gz"
-hash = "sha256-BGcNH3VTWGtjpiGo7L3gD3L9uZlHu7L4FTTYxtq9UzM="
+hash = "sha256-lEOZcUXsUr4a4io7Eu0ejJXYT/sDcnCMhSMrx1UoMP0="
 
 [pin]
-version = "0.76.0"
-date = "2026-12-14"
-tag = "v0.76.0"
+version = "0.77.0"
+date = "2026-12-26"
+tag = "v0.77.0"
 
 [locks]
 go = "."

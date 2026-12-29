@@ -1,0 +1,19 @@
+Check for valid packet_length when using etm GHSA-949f-w9qj-9q6h, #2676
+
+Upstream commit 70864b4 (2 November 2026), with the context of 1.11.1. It has no CVE.
+
+--- a/src/transport.c
++++ b/src/transport.c
+@@ -614,6 +614,12 @@
+                     /* we collect entire undecrypted packet including the
+                      packet length field that we run MAC over */
+                     p->packet_length = _libssh2_ntohu32(block);
++
++                    if(p->packet_length < 1)
++                        return LIBSSH2_ERROR_DECRYPT;
++                    else if(p->packet_length > LIBSSH2_PACKET_MAXPAYLOAD)
++                        return LIBSSH2_ERROR_OUT_OF_BOUNDARY;
++
+                     total_num = 4 + p->packet_length +
+                     remote_mac->mac_len;
+                 }

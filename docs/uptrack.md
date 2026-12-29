@@ -93,6 +93,9 @@ world is a few hundred 304s.
 **decide** is pure: metadata + candidates + flags → a plan entry `{name, from, to, date, reason,
 sources, locks:[{file, resolver, why}], pins, advisories, provenance}` or `{name, skip}`. The plan
 JSON is the interface for CI, reviewers and LLMs. `apply` consumes it unchanged or edited.
+`to` is the newest version of all. When it leaves the release line of the pin, `line` and the note
+name the newest releases on that line (postgresql 18.6: `to` 19.0, `line` 18.7), because a security
+release can be there. To take one, limit `allow` for that `apply`.
 
 **apply**, only for changed entries: substitute `{version}` into source URLs, prefetch with
 `nix store prefetch-file`, write `hash` and `[pin]`, then the **lock** stage for packages with

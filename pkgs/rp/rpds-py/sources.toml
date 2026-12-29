@@ -4,8 +4,8 @@ purl = "pkg:pypi/rpds-py"
 [[source]]
 key = "default"
 url = "https://files.pythonhosted.org/packages/source/r/rpds_py/rpds_py-{version}.tar.gz"
-hash = "sha256-HypFIvgMs3j8cdezHT+SWfMoRoW5HLOq6N66bQJpe+Q="
+hash = "sha256-fYeYWd20zKUCdNPiK3M81o6IRM4ZKLMs5SLsClLCYBc="
 
 [pin]
-version = "2026.9.1"
-date = "2026-10-04"
+version = "2026.12.2"
+date = "2026-12-24"

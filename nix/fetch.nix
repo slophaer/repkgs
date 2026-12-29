@@ -199,11 +199,6 @@ in
       inherit source root locks;
     };
 
-  empty = builtins.path {
-    path = ./empty;
-    name = "empty";
-  };
-
   # VisualStudio.vsman -> {crt,sdk}/: MSVC CRT with the STL, UCRT and the Windows SDK headers
   # and import libraries for one cpu, the sysroot of the msvc platforms. Unfree (Visual Studio
   # license terms), so CI keeps it out of the public cache.

@@ -7,8 +7,8 @@ hackage = "."
 [[source]]
 key = "default"
 url = "https://hackage.haskell.org/package/cabal-install-{version}/cabal-install-{version}.tar.gz"
-hash = "sha256-ApkI072VfH0Id3Fvp3IobAMbYGckn5vCpQfgm0B9ELQ="
+hash = "sha256-f1CD00PdQu8TRhMlF05YODoP77MKSlpn9vATvKYnlJg="
 
 [pin]
-version = "3.18.1.0"
+version = "3.18.2.0"
 sys = ["zlib"]

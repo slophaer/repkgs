@@ -1,15 +1,15 @@
 # only <fontconfig/*.h>: the JDK dlopens libfontconfig at run time
 [upstream]
 purl = "pkg:gitlab/fontconfig/fontconfig?repository_url=https://gitlab.freedesktop.org"
-
-[watch] # tags before 2.3 are dates and font versions
-url = "https://www.freedesktop.org/software/fontconfig/release/"
-regex = "fontconfig-([0-9.]+)\\.tar\\.xz"
+# old tags are dates and font versions
+allow = "<3"
 
 [[source]]
 key = "default"
 url = "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/{version}/fontconfig-{version}.tar.xz"
-hash = "sha256-MoAUBweqSqp6qlYfH9D5rP8HFqZJS/Wsf78WUy2JP00="
+hash = "sha256-d5MUOS2FFTQbSOFoIx3cRhjRpV/tz6ZH4l5iN2oIeg4="
 
 [pin]
-version = "2.17.1"
+version = "2.19.0"
+date = "2026-12-27"
+tag = "2.19.0"

@@ -4,9 +4,9 @@ purl = "pkg:github/protocolbuffers/protobuf"
 [[source]]
 key = "default"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/{tag}/protobuf-{version}.tar.gz"
-hash = "sha256-SB17YwMdkCp4jPcX5Csf13IUGVNLaqwH5YJXugAeqMY="
+hash = "sha256-sY9Pmy6KMJ5k/GdQSAF7vsviLJYPaArMKJ3deb++0wM="
 
 [pin]
-version = "36.1"
-date = "2026-08-31"
-tag = "v36.1"
+version = "36.2"
+date = "2026-09-17"
+tag = "v36.2"

@@ -15,6 +15,7 @@ export def --env main [
   for b in (bins $c) {
     if not ($"($c.out)/bin/($b)($c.platform.ext.exe)" | path exists) { error make {msg: $"bin/($b)($c.platform.ext.exe) missing in output"} }
   }
+  ^chmod -R u+rwX $c.out # what follows reads every file, and some install -m 0111 (sudo)
   let inv = (prune $c.out (inventory $c.out))
   layout-check $c.out
   # installed copies of source scripts carry the build env's path from prepare: not a dependency
@@ -34,7 +35,7 @@ export def --env main [
 # (fftw), which is what cmake-generated ones use
 def relativize-text [prefix: string, var: string, files: list<string>]: nothing -> nothing {
   if ($files | is-empty) { return }
-  for f in (^grep -lF $prefix ...$files | complete | get stdout | lines) {
+  for f in (grep-files "-lF" $prefix ...$files) {
     let up = ($f | path dirname | path relative-to $prefix | path split | each { ".." } | str join "/")
     let text = (open --raw $f | str replace -a $prefix $"${($var)}/($up)")
     $text | save -f $f
@@ -44,7 +45,7 @@ def relativize-text [prefix: string, var: string, files: list<string>]: nothing 
 # documentation quoting the configured prefix has no relative form
 def generic-man-prefix [prefix: string, pages: list<string>]: nothing -> nothing {
   if ($pages | is-empty) { return }
-  let hits = (^grep -lF $prefix ...$pages | complete | get stdout | lines)
+  let hits = (grep-files "-lF" $prefix ...$pages)
   for f in $hits {
     let text = (open --raw $f | str replace -a $prefix "/usr")
     $text | save -f $f
@@ -58,7 +59,7 @@ def relativize-scripts [prefix: string]: nothing -> nothing {
   let scripts = (if ($"($prefix)/bin" | path exists) { ^find $"($prefix)/bin" -maxdepth 1 -type f | collect | lines } else { [] })
   if ($scripts | is-empty) { return }
   const FROM_0 = 'prefix=$(cd "$(dirname "$0")/.." && pwd -P)'
-  for f in (^grep -lF $prefix ...$scripts | complete | get stdout | lines) {
+  for f in (grep-files "-lF" $prefix ...$scripts) {
     let lines = (open --raw $f | lines)
     if ($lines.0 !~ '^#!.*sh$') or not ($lines | any { ($in | str replace -ar `["']` "") == $"prefix=($prefix)" }) { continue }
     ($lines
@@ -71,13 +72,13 @@ def relativize-scripts [prefix: string]: nothing -> nothing {
 
 # prefix -> store, anything still naming the prefix is an error
 export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothing {
-  ^chmod -R u+w $prefix # some install -m 0444
+  ^chmod -R u+rwX $prefix # some install -m 0444, or 0111 (sudo), which the checks could not read
   relativize-text $prefix pcfiledir ($inv | where type == f and rel =~ '\.pc$' | get path)
   relativize-text $prefix CMAKE_CURRENT_LIST_DIR ($inv | where type == f and rel =~ '\.cmake$' | get path)
   generic-man-prefix $prefix ($inv | where type == f and rel starts-with share/man/ | get path)
   relativize-scripts $prefix
   relativize-links $prefix $dest
-  let hits = (^grep -rlF $prefix $prefix | complete | get stdout | lines)
+  let hits = (grep-files "-rlF" $prefix $prefix)
   if ($hits | is-not-empty) {
     let detail = ($hits | first 10 | each {|f|
       let found = (^strings -n ($prefix | str length) $f | collect | lines | where { $in | str contains $prefix } | uniq | first 3
