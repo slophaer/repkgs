@@ -56,8 +56,11 @@ inline auto Object(const ResultKey& key) -> std::string { return "o/" + key.text
 inline auto Stderr(const ResultKey& key) -> std::string { return "e/" + key.text(); }
 inline auto Depfile(const ResultKey& key) -> std::string { return "d/" + key.text(); }
 inline auto ExitStatus(const ResultKey& key) -> std::string { return "r/" + key.text(); }
-// Go's own content addressing: action id -> output id -> bytes
-inline auto GoAction(std::string_view action_hex) -> std::string { return "go/a/" + std::string(action_hex); }
+// Go's own content addressing: action id -> output id -> bytes. An action is one toolchain's
+// (GoToolchainId)
+inline auto GoAction(const Digest& toolchain, std::string_view action_hex) -> std::string {
+  return "go/a/" + toolchain.hex() + "/" + std::string(action_hex);
+}
 inline auto GoOutput(std::string_view output_hex) -> std::string { return "go/o/" + std::string(output_hex); }
 }  // namespace slot
 

@@ -20,6 +20,8 @@
 #include "base.h"
 #include "cache_client.h"
 #include "keys.h"
+#include "manifest.h"
+#include "store.h"
 
 namespace jig {
 
@@ -98,7 +100,7 @@ auto JsonInt(std::string_view line, std::string_view key) -> std::int64_t {
 
 struct GoSession {
   CacheClient cache;
-  bool live = false;
+  std::optional<Digest> toolchain;  // unset without a cache server
   fs::path dir;
 };
 
@@ -106,8 +108,8 @@ void HandleGet(GoSession& session, std::int64_t request_id, const std::string& a
   const Stopwatch clock;
   std::optional<std::string> output_id;
   std::optional<std::string> body;
-  if (session.live) {
-    output_id = session.cache.Get(slot::GoAction(action));
+  if (session.toolchain) {
+    output_id = session.cache.Get(slot::GoAction(*session.toolchain, action));
   }
   if (output_id) {
     body = session.cache.Get(slot::GoOutput(HexEncode(*output_id)));
@@ -146,9 +148,9 @@ void HandlePut(GoSession& session, LineReader& input, std::int64_t request_id, c
   }
   const fs::path disk_path = session.dir / HexEncode(output_id);
   WriteFile(disk_path, body);
-  if (session.live) {
+  if (session.toolchain) {
     session.cache.Put(slot::GoOutput(HexEncode(output_id)), body);
-    session.cache.Put(slot::GoAction(action), output_id);
+    session.cache.Put(slot::GoAction(*session.toolchain, action), output_id);
   }
   LogOutcome("go", Outcome::kMissStored, action, clock);
   std::println(stdout, R"({{"ID":{},"DiskPath":"{}"}})", request_id, disk_path.string());
@@ -200,9 +202,38 @@ auto Base64Decode(std::string_view text) -> std::string {
   return out;
 }
 
+auto GoToolchainId(CacheClient& cache) -> Digest {
+  Hasher hasher;
+  // the go command exports its settings, defaults included, to the programs it starts
+  const fs::path tool_dir = Env("GOTOOLDIR");
+  std::vector<std::string> tools;
+  for (const char* tool : {"asm", "cgo", "compile", "link"}) {
+    tools.push_back((tool_dir / tool).string());
+  }
+  PrefetchIdentities(cache, tools);
+  for (const std::string& tool : tools) {
+    hasher.Field(Store::Get().InputId(tool).value_or("?"));
+  }
+  for (const char* var : {"CC", "CXX"}) {
+    hasher.Field(var);
+    // every word: CC may be `env X=1 cc`
+    for (const std::string& word : SplitWhitespace(Env(var))) {
+      std::error_code error;
+      const fs::path real = fs::canonical(OnPath(word), error);
+      hasher.Field(error ? word : real.string());
+    }
+  }
+  for (const char* var : {"PKGS_CC", "PKG_CONFIG_PATH"}) {
+    hasher.Field(std::format("{}={}", var, Env(var)));
+  }
+  return hasher.Finish();
+}
+
 auto RunGoCacheProg(const std::string& socket_path) -> int {
   GoSession session;
-  session.live = session.cache.Connect(socket_path);
+  if (session.cache.Connect(socket_path)) {
+    session.toolchain = GoToolchainId(session.cache);
+  }
   session.dir = Env("GOCACHEPROG_DIR", Env("TMPDIR", "/tmp") + "/gocacheprog");
   std::error_code ignored;
   fs::create_directories(session.dir, ignored);

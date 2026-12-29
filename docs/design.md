@@ -238,7 +238,7 @@ cache, so outputs are identical either way, verifiable with CA outputs.
 |---|---|
 | `cc -c` objects, probe links, real links (ELF) | compiler identity + normalised args + source, then the headers/libs actually read (`-MD`, lld `--dependency-file`; a thin archive also by the bytes of each member, which lld does not list) and the paths looked up but absent (our clang logs them to `$JIG_ABSENT_LOG`, so a header appearing earlier on the search path is a miss) as a manifest. Store paths are masked to content identity, so a rebuilt-identical toolchain still hits. The package's own `$out` hash is a placeholder in keys and stored objects and put back on replay, so a dependency bump alone does not recompile `-DPREFIX="$out"` code |
 | compile failures | replayed when all inputs are known (most of configure) |
-| rustc crates, Go actions, Haskell units | dep-info + `--extern` identities, Go's action IDs, cabal's unit id |
+| rustc crates, Go actions, Haskell units | dep-info + `--extern` identities, Go's action IDs + what they leave out (the bytes of Go's tools, the store paths of cc and the dependencies, jig's flags), cabal's unit id |
 | `config.cache`, cmake probe results, tool cache dirs | configure scripts + toolchain + deps + flags |
 
 jigd (Go) holds a bitcask-style object store (append-only packs, in-memory index, whole-pack
