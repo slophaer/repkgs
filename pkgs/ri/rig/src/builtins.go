@@ -529,5 +529,6 @@ func universe() starlark.StringDict {
 		}
 		return out, nil
 	})
+	hostif(def)
 	return u
 }
