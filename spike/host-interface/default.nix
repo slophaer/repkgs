@@ -17,6 +17,7 @@ let
     filter
     genList
     head
+    isAttrs
     isString
     length
     listToAttrs
@@ -24,11 +25,7 @@ let
     split
     ;
   rig = import ../../pkgs/ri/rig/build.nix { inherit system; };
-  luau =
-    (import ../../nix/set.nix {
-      inherit system;
-      packages.luau-host = ./luau;
-    }).pkgs.luau-host;
+  luau = set.pkgs.luau-host;
   luauModules = builtins.path {
     path = ./luau;
     name = "finish-luau";
@@ -142,6 +139,44 @@ let
 in
 {
   luau-host = luau;
+  # the inline steps of every package against types.Step, before any of them is built. Lines are those of the step
+  luau-steps =
+    let
+      stepsOf =
+        name:
+        let
+          pkg = builtins.tryEval set.pkgs.${name};
+          phases = if pkg.success then pkg.value.drvAttrs.spec.phases or [ ] else [ ];
+        in
+        map (s: {
+          file = "${name}.${s.name}.luau";
+          # a step may name store paths. The checker does not need them built
+          text = builtins.unsafeDiscardStringContext s.luau;
+        }) (filter (s: isAttrs s && s ? luau) phases);
+    in
+    derivation {
+      name = "luau-steps";
+      inherit system;
+      __structuredAttrs = true;
+      steps = builtins.concatMap stepsOf (builtins.attrNames (removeAttrs set.pkgs [ "luau-host" ]));
+      builder = "${set.bootstrap.seed}/bin/nu";
+      args = [
+        "-c"
+        ''
+          $env.PATH = ["${set.bootstrap.seed}/bin"]
+          let a = (open $env.NIX_ATTRS_JSON_FILE)
+          ^cp -r ${luauModules} work
+          ^chmod -R u+w work
+          cd work
+          let prefix = (open --raw step_prefix.luau | parse -r '(?s)\nreturn "(?<v>.*)"' | get 0.v)
+          for s in $a.steps { $"local types = require\('./types'); ($prefix)($s.text)\nend" | save $s.file }
+          let r = (^${luau}/bin/luau-analyze --mode=strict ...($a.steps | get file) | complete)
+          print -e ($r.stdout + $r.stderr | str replace -a "./" "" | str replace -ar '(?m)^(.*LocalUnused.*)\n' "")
+          if $r.exit_code != 0 { exit 1 }
+          $"($a.steps | length) steps\n" | save $a.outputs.out
+        ''
+      ];
+    };
   # every module against types.luau
   luau-check = derivation {
     name = "luau-check";

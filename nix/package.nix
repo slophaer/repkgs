@@ -10,6 +10,7 @@
   buildSystems,
   baseTools,
   relocTools,
+  luau-host,
   nu,
   # overrides applied to a spec before validation: name -> spec -> spec (nix/overrides.nix)
   edit,
@@ -47,6 +48,10 @@ let
   tree = builtins.path {
     path = ../builder;
     name = "build";
+  };
+  luauModules = builtins.path {
+    path = ../spike/host-interface/luau;
+    name = "luau";
   };
   reserved = [
     "name"
@@ -435,7 +440,23 @@ let
     if isAttrs s then
       {
         test = s.name == "test";
-        body = "note phase ${s.name}\nlet pwd = $env.PWD\ndo --env {\ncd (${workdir})\nlet c = (ctx)\n${s.run}\n}\ncd $pwd";
+        body =
+          if s ? luau then
+            # its text is in spec.phases. Changes to the environment come back in a file
+            lines [
+              "note phase ${s.name}"
+              "let pwd = $env.PWD"
+              "do --env {"
+              "cd (${workdir})"
+              "let step = $\"($env.NIX_BUILD_TOP)/step.json\""
+              "{ctx: (ctx), attrs: (attrs), store: $env.NIX_STORE, top: $env.NIX_BUILD_TOP} | to json -r | save -f $step"
+              "^${luau-host}/bin/luau-host ${luauModules}/step.luau $step ${s.name} $\"($step).env\""
+              "load-env (open --raw $\"($step).env\" | from json)"
+              "}"
+              "cd $pwd"
+            ]
+          else
+            "note phase ${s.name}\nlet pwd = $env.PWD\ndo --env {\ncd (${workdir})\nlet c = (ctx)\n${s.run}\n}\ncd $pwd";
       }
     else
       bsPhases.${s} or (

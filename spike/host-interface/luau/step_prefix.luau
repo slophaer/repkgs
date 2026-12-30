@@ -1,0 +1,3 @@
+--!strict
+-- Stands before the text of a step, on its first line: the names of types.Step. Lines keep their numbers
+return "return function(s: types.Step) local b, env, cmd, pipe, run, output, try_run, tool, dep_root, read, write, edit, replace, match, files, exists, mkdir, copy, move, remove, try_remove, link, basename, dirname, cwd, shlib, linklib, install_bins, log = s.b, s.env, s.cmd, s.pipe, s.run, s.output, s.try_run, s.tool, s.dep_root, s.read, s.write, s.edit, s.replace, s.match, s.files, s.exists, s.mkdir, s.copy, s.move, s.remove, s.try_remove, s.link, s.basename, s.dirname, s.cwd, s.shlib, s.linklib, s.install_bins, s.log; "

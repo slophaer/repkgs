@@ -32,7 +32,7 @@ The outputs are content-addressed: when both do the same, they have one store pa
 
 ## Luau
 
-`luau/` has the same port in Luau 0.751, with its own host in C++ (`host.cpp`), built by our clang. `types.luau` is the interface.
+`luau/` has the same port in Luau 0.751, with its own host in C++ (`pkgs/lu/luau-host/host.cpp`), built by our clang. `types.luau` is the interface.
 
 - `out` and `debug` have the same path as with nu and rig for all 8 packages. `odd` too, and the ten faults stop it.
 - Median of 5, in ms: fd 292, jq 50, ncurses 1075, openssl 1763. Most of the gain over rig is the host, which does file work itself.
@@ -40,5 +40,20 @@ The outputs are content-addressed: when both do the same, they have one store pa
   time) and a comparison with a `kind` that does not exist.
 - A module has no `io` or `os`: it can only do what `h` gives it.
 - Lines without comments, finish, debug, exports and launchers: nu 420, rig 373, Luau 629. `host.cpp` has 765.
-- No operator `|`: a pipe is `cmd(…) .. cmd(…)`. Tables have no order, so `json.object` and `json.keys` keep it.
+- No operator `|`: a pipe is `pipe(cmd(…), cmd(…))`. Tables have no order, so `json.object` and `json.keys` keep it.
 - JSON that comes in is not checked against `types.luau`: it is `any` until main.luau gives it a type.
+
+### Inline steps in package.nix
+
+A phase can have `luau = ''…''` where it had `run = ''…''` (`nix/package.nix`). `step.luau` runs it. The functions it can use
+are in `types.luau`, `Step`, each by its bare name. What it puts in `env` holds for later phases too.
+
+    nix-build . -A ncurses -A fontconfig-headers -A go -A tre
+    nix-build spike/host-interface -A luau-steps       # luau-analyze on the steps of all packages, builds none of them
+
+- Five steps in four packages. All four packages have the store path of the Nushell version. ncurses only when both build with
+  a cold or both with a warm `config.cache` (the bug above). The hashes of other packages did not change.
+- 12 planted mistakes: `luau-analyze` finds 10. The check of `lints/package-scripts.nu` finds 4 of the 11 that Nushell can have.
+- `replace`, `match`, `remove`, `tool` and `env.X` fail when there is nothing to replace, find, remove or read.
+- Not built: the branches for cross and Windows in go and ncurses. They are only type-checked.
+- `pcall` still hides a failed command.

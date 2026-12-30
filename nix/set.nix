@@ -98,6 +98,8 @@ let
     inherit lib;
     # `prebuilt = true` patches upstream ELFs with it (builder/implant.nu)
     relocTools = [ buildPkgs.formatelf ];
+    # runs inline phases written in Luau
+    inherit (buildPkgs) luau-host;
     inherit
       toolchain
       launch

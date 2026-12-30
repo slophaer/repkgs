@@ -18,20 +18,26 @@ local function options(o: types.Options?): (string?, { [string]: string }?, stri
 end
 
 return function(raw: any): types.Host
-	local meta = {}
-	local function command(stages: { { string } }): Command
-		return (setmetatable({ stages = stages }, meta) :: any) :: Command
-	end
-	function meta.__concat(a: Command, b: Command): Command
-		assert(getmetatable(a :: any) == meta and getmetatable(b :: any) == meta, "a pipe joins two commands")
-		local stages = table.clone(a.stages)
-		table.move(b.stages, 1, #b.stages, #stages + 1, stages)
-		return command(stages)
-	end
-
 	return {
-		cmd = function(program: string, ...: string): Command
-			return command({ { program, ... } })
+		cmd = function(program: string, ...: types.Arg): Command
+			local words = { program }
+			for i, arg in { ... } :: { types.Arg } do
+				if type(arg) == "table" then
+					table.move(arg, 1, #arg, #words + 1, words)
+				elseif type(arg) == "string" then
+					table.insert(words, arg)
+				else
+					error(`{program}: argument {i} is a {type(arg)}, want text or a list`, 2)
+				end
+			end
+			return { stages = { words } }
+		end,
+		pipe = function(...: Command): Command
+			local stages = {}
+			for _, c in { ... } do
+				table.move(c.stages, 1, #c.stages, #stages + 1, stages)
+			end
+			return { stages = stages }
 		end,
 		run = function(c, o)
 			raw.run(c.stages, options(o))

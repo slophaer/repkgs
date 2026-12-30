@@ -20,14 +20,16 @@ package {
   phases.before."autotools.test" = on (platform.libc == "glibc" && !platform.cross) [
     {
       name = "latin1-locale";
-      run = ''
-        let sr = "${toolchain.sysroot}"
-        mkdir locale
-        # glibc's own tools keep the build-time interpreter path (pkgs/gl/glibc/bootstrap.nu runs them the same way)
-        with-env { I18NPATH: $"($sr)/share/i18n" } {
-          x $"($sr)/lib/${platform.interp}" --library-path $"($sr)/lib" $"($sr)/bin/localedef" --no-archive -i en_US -f ISO-8859-1 ./locale/en_US.ISO-8859-1
-        }
-        $env.LOCPATH = $"($env.PWD)/locale"
+      luau = ''
+        local sr = "${toolchain.sysroot}"
+        mkdir("locale")
+        -- glibc's own tools keep the build-time interpreter path (pkgs/gl/glibc/bootstrap.nu runs them the same way)
+        local localedef = { "--library-path", `{sr}/lib`, `{sr}/bin/localedef` }
+        run(
+          cmd(`{sr}/lib/${platform.interp}`, localedef, "--no-archive", "-i", "en_US", "-f", "ISO-8859-1", "./locale/en_US.ISO-8859-1"),
+          { vars = { I18NPATH = `{sr}/share/i18n` } }
+        )
+        env.LOCPATH = cwd() .. "/locale"
       '';
     }
   ];

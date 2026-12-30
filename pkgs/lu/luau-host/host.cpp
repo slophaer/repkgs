@@ -317,7 +317,10 @@ static bool globMatch(const char* p, const char* s) {
     }
     return *s && (*p == '?' ? *s != '/' : *p == *s) && globMatch(p + 1, s + 1);
 }
+// files(pattern, "dir"?): all but folders, or only folders
 static int hFiles(lua_State* L) {
+    bool dirs = !lua_isnoneornil(L, 2);
+    if (dirs && str(L, 2) != "dir") fail("files: kind " + str(L, 2));
     string pattern = path(L, 1), root = pattern.substr(0, pattern.find_first_of("*?"));
     size_t cut = root.rfind('/');
     root = cut == string::npos ? "." : cut ? root.substr(0, cut) : "/";
@@ -325,13 +328,13 @@ static int hFiles(lua_State* L) {
     vector<string> hits;
     struct stat st;
     if (pattern.find_first_of("*?") == string::npos) {
-        if (!lstat(pattern.c_str(), &st) && !S_ISDIR(st.st_mode)) hits.push_back(pattern);
+        if (!lstat(pattern.c_str(), &st) && S_ISDIR(st.st_mode) == dirs) hits.push_back(pattern);
     } else if (isDir(root)) {
         vector<Entry> all;
         walk(root, "", pattern.find("**") != string::npos ? 0 : 1 + std::count(pattern.begin() + root.size() + !bare, pattern.end(), '/'), all);
         for (auto& e : all) {
             string p = bare ? e.rel : e.path;
-            if (!S_ISDIR(e.st.st_mode) && globMatch(pattern.c_str(), p.c_str())) hits.push_back(p);
+            if (S_ISDIR(e.st.st_mode) == dirs && globMatch(pattern.c_str(), p.c_str())) hits.push_back(p);
         }
     }
     std::sort(hits.begin(), hits.end());
@@ -769,8 +772,7 @@ static int hKeys(lua_State* L) {
 
 // --- modules
 
-static int runFile(lua_State* L, const string& file) { // leaves what the file returns
-    string src = slurp(file);
+static int runText(lua_State* L, const string& file, const string& src) { // leaves what the text returns
     size_t n;
     lua_CompileOptions o = {};
     o.optimizationLevel = 1;
@@ -783,6 +785,16 @@ static int runFile(lua_State* L, const string& file) { // leaves what the file r
     if (lua_gettop(T) != 1) fail(file + ": want one value from return");
     lua_xmove(T, L, 1);
     lua_remove(L, -2);
+    return 1;
+}
+static int runFile(lua_State* L, const string& file) { return runText(L, file, slurp(file)); }
+// load(file, text): what the text returns. `file` is its name in messages, and where `require` looks
+static int hLoad(lua_State* L) { return runText(L, path(L, 1), str(L, 2)); }
+// env(name): of this process, nil when not set
+static int hEnv(lua_State* L) {
+    const char* v = getenv(path(L, 1).c_str());
+    if (!v) return 0;
+    push(L, v);
     return 1;
 }
 static int hRequire(lua_State* L) {
@@ -833,7 +845,7 @@ int main(int argc, char** argv) {
         {"files", safe<hFiles>}, {"search", safe<hSearch>}, {"hash_file", safe<hHashFile>}, {"run", safe<hRun>},
         {"output", safe<hOutput>}, {"try_run", safe<hTryRun>}, {"output_all", safe<hOutputAll>}, {"which", safe<hWhich>},
         {"log", safe<hLog>}, {"from_json", safe<hFromJson>}, {"to_json", safe<hToJson>}, {"object", safe<hObject>},
-        {"keys", safe<hKeys>}, {nullptr, nullptr},
+        {"keys", safe<hKeys>}, {"load", safe<hLoad>}, {"env", safe<hEnv>}, {nullptr, nullptr},
     };
     try {
         char* real = realpath(argv[1], nullptr);

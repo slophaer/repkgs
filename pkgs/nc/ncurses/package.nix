@@ -35,28 +35,33 @@ package {
     "--with-tic-path=${buildPkgs.ncurses}/bin/tic"
     "--with-infocmp-path=${buildPkgs.ncurses}/bin/infocmp"
   ];
-  phases.replace."autotools.configure" = {
-    name = "configure";
-    run = ''
-      # configure derives the .pc dir from pkg-config's search path otherwise
-      $env.PKG_CONFIG_LIBDIR = $"($c.out)/lib/pkgconfig"
-      $env.BUILD_CC = $env.CC_FOR_BUILD # cross: it guesses gcc
-      autotools configure
+  phases.before."autotools.configure" = {
+    name = "environment";
+    luau = ''
+      -- configure derives the .pc dir from pkg-config's search path otherwise
+      env.PKG_CONFIG_LIBDIR = `{b.out}/lib/pkgconfig`
+      env.BUILD_CC = env.CC_FOR_BUILD -- cross: it guesses gcc
     '';
   };
   phases.after."autotools.install" = [
     {
       name = "compat-links";
-      run = ''
-        let lib = $"($c.out)/lib"
-        # -lncurses, -ltinfo etc. resolve to the wide variants
-        for l in ([ncurses form panel menu] ++ (if $c.platform.os == "windows" { [] } else { [tinfo] })) {
-          ^ln -sf (linklib $"($l)w") $"($lib)/(linklib $l)"
-          if $c.platform.binfmt != "coff" { ^ln -sf (shlib $"($l)w" 6) $"($lib)/(shlib $l 6)" }
-          ^ln -sf $"($l)w.pc" $"($lib)/pkgconfig/($l).pc"
-        }
-        # a #!$SHELL script duplicating the .pc files
-        rm $"($c.out)/bin/ncursesw6-config"
+      luau = ''
+        local lib = `{b.out}/lib`
+        local names = { "ncurses", "form", "panel", "menu" }
+        if b.platform.os ~= "windows" then
+          table.insert(names, "tinfo")
+        end
+        -- -lncurses, -ltinfo etc. resolve to the wide variants
+        for _, l in names do
+          link(linklib(l .. "w"), `{lib}/{linklib(l)}`)
+          if b.platform.binfmt ~= "coff" then
+            link(shlib(l .. "w", "6"), `{lib}/{shlib(l, "6")}`)
+          end
+          link(`{l}w.pc`, `{lib}/pkgconfig/{l}.pc`)
+        end
+        -- a #!$SHELL script duplicating the .pc files
+        remove(`{b.out}/bin/ncursesw6-config`)
       '';
     }
   ];
