@@ -124,6 +124,14 @@ return function(raw: any, args: { string })
 		return seconds
 	end, 2)
 	eq(table.concat(woken, " "), "0 0.05")
+	local started = 0
+	fails("2", function()
+		h.par({ 1, 2, 3, 4 }, function(n: number): number
+			started += 1
+			return if n == 2 then error("2", 0) else n
+		end, 1)
+	end)
+	eq(started, 2) -- nothing starts after a failure
 	local cwd = h.cwd
 	fails("give cwd and env to the program", function()
 		h.par({ top.text }, function(dir)

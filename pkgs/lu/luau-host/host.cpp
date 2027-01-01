@@ -551,7 +551,8 @@ static int hSleep(lua_State* L) {
   return start(L, std::move(j));
 }
 // par(items, f, jobs): returns f(item) for each item, in the same order. Lua itself stays on one thread: a call
-// that starts a program pauses until it ends, and the others go on. If several fail, reports the first item's error
+// that starts a program pauses until it ends, and the others go on. After a failure no more items start. If several
+// fail, reports the first item's error
 static int hPar(lua_State* L) {
   luaL_checktype(L, 1, LUA_TTABLE);
   luaL_checktype(L, 2, LUA_TFUNCTION);
@@ -565,6 +566,7 @@ static int hPar(lua_State* L) {
   std::mutex lock;
   std::condition_variable changed;
   vector<size_t> done;
+  bool stop = false;
   // Last, because its threads use the ones above until they end
   vector<std::unique_ptr<Job>> jobs(n);
 
@@ -587,6 +589,7 @@ static int hPar(lua_State* L) {
     if (status) {
       const char* e = lua_tostring(T, -1);
       errors[i] = e && *e ? e : "failed";
+      stop = true;
     } else {
       lua_settop(T, 1);
       lua_xmove(T, L, 1);
@@ -596,7 +599,7 @@ static int hPar(lua_State* L) {
     lua_rawseti(L, 5, i + 1);
   };
   while (true) {
-    for (; active < limit && next < n; next++) {
+    for (; active < limit && next < n && !stop; next++) {
       lua_State* T = threads[next] = lua_newthread(L);
       lua_rawseti(L, 5, next + 1);
       lua_pushvalue(L, 2);
