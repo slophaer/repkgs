@@ -72,15 +72,15 @@ local function configure(b: lib.Recipe, src: Path, rt: string, sh: Path)
 	}
 end
 
--- Moves DESTDIR/PREFIX to the output and removes PREFIX from scripts. Shell scripts (ldd, sotruss, xtrace,
--- tzselect) get a path relative to themselves. Linker scripts (libc.so, libm.so) get bare names, which the
+-- Moves DESTDIR/PREFIX to the output and removes PREFIX from scripts. Shell scripts (ldd, sotruss,
+-- xtrace) get a path relative to themselves. Linker scripts (libc.so, libm.so) get bare names, which the
 -- linker looks up beside the script
 local function install_tree(dest: Path, out: Path)
 	out:mkdir()
 	for _, f in (dest / PREFIX:sub(2)):children() do
 		f:move(out / f.name)
 	end
-	for _, f in out:glob "bin/{ldd,sotruss,xtrace,tzselect}" do
+	for _, f in out:glob "bin/{ldd,sotruss,xtrace}" do
 		f:replace(PREFIX, "${0%/*}/..")
 	end
 	local start = "/* GNU ld script"
