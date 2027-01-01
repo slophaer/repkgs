@@ -42,22 +42,7 @@ let
   # Libraries that locked packages can link but the set does not have
   inherit (builtins.fromJSON (builtins.readFile ../builder/sys-libs.json)) absent;
 
-  # The modules that a package build reads. The others are left out so that editing them does not rebuild the
-  # set
-  tree = builtins.path {
-    path = ../builder;
-    name = "build";
-    filter =
-      p: _:
-      !elem (baseNameOf p) [
-        "fetch"
-        "pep508.luau"
-        "tests"
-        "host_test.luau"
-        "bundle.luau"
-        "check.luau"
-      ];
-  };
+  builderTree = import ./builder-tree.nix;
   reserved = [
     "name"
     "features"
@@ -535,6 +520,12 @@ let
       ++ concatMap (u: buildSystems.${u}.tools spec ++ stackBefore buildSystems.${u}.stack) uses
     )
     ++ base;
+  tree = builderTree {
+    inherit uses;
+    texts =
+      map (m: builtins.readFile (dir + "/${m}.luau")) moduleNames
+      ++ map (s: builtins.unsafeDiscardStringContext s.run) (filter isAttrs phaseList);
+  };
   mainArgs = [
     "${tree}/main.luau"
     "${tree}"
