@@ -263,6 +263,9 @@ return function(raw: any, args: { string })
 	f:write "x\n#! /nix/store/a"
 	h.run { "chmod", "a-w", f }
 	f:replace("store/a", "store/b")
+	fails("nothing to replace", function()
+		f:replace("store/a", "store/b")
+	end)
 	eq(f:read(), "x\n#! /nix/store/b")
 	eq(f:read(1), "x")
 	eq(#f:lines(), 2);

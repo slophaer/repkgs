@@ -169,7 +169,10 @@ function paths.maker(raw: any): (text: string) -> Path
 		raw.write(p.text, text)
 	end
 	function methods.replace(p: Path, from: types.Text, to: types.Text)
-		p:write(strings.replace(p:read(), from, to))
+		local text = p:read()
+		-- Nothing to replace means that a new version changed the file, and the edit would be lost unnoticed
+		assert(strings.has(text, tostring(from)), `{p}: nothing to replace, no "{from}" in it`)
+		p:write(strings.replace(text, from, to))
 	end
 	function methods.hash(p: Path): string
 		return raw.hash_file(p.text)

@@ -40,7 +40,7 @@ export type Path = typeof(setmetatable(
 		read: (self: Path, bytes: number?) -> string,
 		lines: (self: Path) -> { string }, -- empty for an empty file
 		write: (self: Path, text: string) -> (),
-		replace: (self: Path, from: Text, to: Text) -> (),
+		replace: (self: Path, from: Text, to: Text) -> (), -- `from` must be in it
 		hash: (self: Path) -> string,
 		is_elf: (self: Path) -> boolean,
 		touch: (self: Path, mtime: string | number) -> (), -- sets the mtime
