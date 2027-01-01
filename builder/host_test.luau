@@ -132,6 +132,14 @@ return function(raw: any, args: { string })
 		end, 1)
 	end)
 	eq(started, 2) -- nothing starts after a failure
+	local missing: any = nil
+	fails("value 1 of the text is nil", function()
+		local _ = `-I{missing}`
+	end)
+	fails("value 2 of the text is a table", function()
+		local _ = `{1} { {} }`
+	end)
+	eq(`{1} {true} {h.cwd}`, `1 true {h.cwd.text}`)
 	local cwd = h.cwd
 	fails("give cwd and env to the program", function()
 		h.par({ top.text }, function(dir)

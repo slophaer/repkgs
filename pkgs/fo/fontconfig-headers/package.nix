@@ -21,7 +21,7 @@ package {
         header = strings.replace(header, "@CACHE_SNAP_VERSION@", "0")
         header = strings.replace(header, "@NEXT_CACHE_VERSION@", "0")
         local left = string.match(header, "@[A-Z_]+@")
-        assert(not left, `fontconfig.h.in: {left} is not filled`);
+        assert(not left, `fontconfig.h.in: {left or ""} is not filled`);
         (b.cwd / "fontconfig/fontconfig.h"):write(header)
       '';
     }

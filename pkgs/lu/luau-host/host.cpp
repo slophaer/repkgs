@@ -1022,6 +1022,27 @@ static int hElapsed(lua_State* L) {
   return 1;
 }
 
+// Interpolation is string.format with %*, which writes a missing value as "nil" and a plain table as its address.
+// Both would end up in a flag or a file, so they are errors. Upvalue: the format function of Luau
+static int hFormat(lua_State* L) {
+  size_t n;
+  const char* format = luaL_checklstring(L, 1, &n);
+  for (const char *end = format + n, *c = format; c < end; c++) {
+    if (*c != '%') continue;
+    if (++c == end || *c != '*') continue;
+    for (int i = 2, top = lua_gettop(L); i <= top; i++) {
+      bool bare = lua_istable(L, i) && !luaL_getmetafield(L, i, "__tostring");
+      if (bare || lua_isnil(L, i)) luaL_error(L, "value %d of the text is %s", i - 1, bare ? "a table" : "nil");
+      lua_settop(L, top);
+    }
+    break;
+  }
+  lua_pushvalue(L, lua_upvalueindex(1));
+  lua_insert(L, 1);
+  lua_call(L, lua_gettop(L) - 1, 1);
+  return 1;
+}
+
 static int run(const vector<string>& args) {
   if (args.size() < 2) {
     fprintf(stderr, "usage: luau-host FILE [ARG]...\n");
@@ -1036,6 +1057,11 @@ static int run(const vector<string>& args) {
   }
   lua_pushcfunction(L, bind<hRequire>, "require");
   lua_setglobal(L, "require");
+  lua_getglobal(L, "string");
+  lua_getfield(L, -1, "format");
+  lua_pushcclosure(L, hFormat, "format", 1);
+  lua_setfield(L, -2, "format");
+  lua_pop(L, 1);
   luaL_sandbox(L);
   lua_newtable(L);
   lua_setfield(L, LUA_REGISTRYINDEX, "modules");

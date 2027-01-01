@@ -169,7 +169,7 @@ return function(b: Build, a: any, systems: { [string]: core.System }, options: O
 		unpack_source(b, a.src, a.patches, source)
 	end
 	b.src = source / (b.spec.root or ".")
-	assert(b.src:exists(), `root: no {b.spec.root} in the source`)
+	assert(b.src:exists(), `root: no {b.spec.root or "."} in the source`)
 	b.cwd = b.src
 	b.tests_run = from_tree ~= nil or can_test(b)
 end
